@@ -1,0 +1,4 @@
+[
+  { "prenom": "Martin", "email": "[À FOURNIR : adresse de l'admin]", "role": "admin", "equipe": "starter" },
+  { "prenom": "[À FOURNIR]", "email": "[À FOURNIR : adresse du setter]", "role": "setter", "equipe": "starter" }
+]
