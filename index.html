@@ -962,6 +962,61 @@ main:has(#viewDash:not([hidden])) > .page-head{display:none}
 .lancement.fait i{background:var(--green-bg);color:var(--green)}
 .lancement.attente{border-color:var(--line);background:var(--tint)}
 .lancement.attente i{background:var(--tint);border:1px solid var(--line-strong)}
+
+/* ---- Rendez-vous : l'appel de lancement réservé sur la page merci ---- */
+.tag-rdv{
+  margin-left:7px;border-radius:99px;padding:2px 8px;
+  background:var(--purple-bg);border:1px solid rgba(168,85,247,.3);
+  font-size:10.5px;font-weight:800;color:var(--purple);vertical-align:middle;
+  white-space:nowrap;
+}
+.rdv-quand{display:block;font-weight:800;color:var(--navy);white-space:nowrap}
+.rdv-quand.passe{color:var(--muted);font-weight:700}
+.rdv-quand + .age{white-space:nowrap}
+.rdv-fiche{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:14px;margin-bottom:12px;
+  background:var(--purple-bg);border:1px solid rgba(168,85,247,.35)}
+.rdv-fiche b{font-size:14px;color:var(--navy)}
+.rdv-fiche span{font-size:12.5px;font-weight:600;color:var(--muted)}
+.rdv-fiche .dispo-lien{margin:4px 0 0;align-self:flex-start;font-size:12.5px;color:var(--red)}
+.rdv-fiche.annule{background:var(--tint);border-color:var(--line)}
+.rdv-reglage{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding:12px 14px;border-radius:14px;
+  background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--muted)}
+.rdv-reglage > b{color:var(--navy)}
+.rdv-reglage input{width:76px;padding:7px 9px;border-radius:10px;border:1px solid var(--line);background:var(--tint);color:var(--navy);font:700 13px var(--f-body)}
+.rdv-reglage p{flex-basis:100%;margin:2px 0 0;font-size:12.5px;line-height:1.5}
+
+/* ---- La grille des dispos d'un setter : une case = un appel ---- */
+.grille-outils{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 10px}
+.grille-outils .dispo-total{flex:1;min-width:200px;margin:0}
+.grille-etat{font-size:12.5px;font-weight:700;color:var(--green)}
+.grille-zone{overflow-x:auto;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.grille{width:100%;min-width:640px;border-collapse:separate;border-spacing:0;table-layout:fixed;user-select:none}
+.grille th,.grille td{border-bottom:1px solid var(--line)}
+.grille thead th{position:sticky;top:0;z-index:1;background:var(--card);padding:10px 4px 8px;text-align:center;font-weight:700}
+.grille thead th span{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.grille thead th b{display:block;font-family:var(--f-title);font-size:18px;color:var(--navy)}
+.grille thead th.auj b{color:var(--accent-light)}
+.grille thead th.passe{opacity:.45}
+.grille-jour{margin-top:4px;padding:2px 8px;border:1px solid var(--line);border-radius:99px;background:var(--tint);font:700 11px var(--f-body);color:var(--navy);cursor:pointer}
+.grille-jour:hover{border-color:var(--accent)}
+.grille-aide{margin:12px 0 2px;padding:12px 14px;border-radius:14px;background:var(--tint);border:1px solid var(--line);font-size:13px;font-weight:600;line-height:1.55;color:var(--text)}
+.grille-aide b{color:var(--navy)}
+.grille tbody th{width:104px;padding:0 10px;text-align:right;font-size:12px;font-weight:700;color:var(--navy);font-variant-numeric:tabular-nums;white-space:nowrap}
+.grille thead th:first-child{width:104px}
+.grille td{height:34px;padding:3px;border-left:1px solid var(--line);cursor:pointer;transition:background-color .1s ease}
+.grille td span{display:flex;align-items:center;justify-content:center;height:100%;border-radius:8px;font-size:11.5px;font-weight:700;color:var(--muted);opacity:0;transition:opacity .1s ease}
+.grille td:hover span{opacity:1;background:var(--tint)}
+.grille td.on span,.grille td.rdv span{opacity:1}
+.grille td.on span{background:color-mix(in srgb,var(--green) 22%,var(--card));color:var(--green)}
+.grille td.on:hover span{background:color-mix(in srgb,var(--green) 32%,var(--card))}
+.grille td.rdv span,.grille td.rdv:hover span{background:var(--purple-bg);color:var(--purple);box-shadow:inset 3px 0 0 var(--accent);justify-content:flex-start;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grille td.passe{cursor:default;opacity:.4}
+.grille td.passe:hover span{opacity:0}
+.grille td.passe.on span{opacity:1}
+.grille-legende{display:flex;gap:16px;align-items:center;margin-top:10px;font-size:12px;font-weight:600;color:var(--muted)}
+.grille-legende i{display:inline-block;width:14px;height:14px;margin-right:-10px;border-radius:4px;border:1px solid var(--line);background:var(--card);vertical-align:-2px}
+.grille-legende i.on{background:color-mix(in srgb,var(--green) 22%,var(--card))}
+.grille-legende i.rdv{background:var(--purple-bg);border-color:var(--accent)}
 .tag-src{
   margin-left:7px;border-radius:99px;padding:2px 7px;
   background:var(--tint);border:1px solid var(--line);
@@ -1393,6 +1448,33 @@ main:has(#viewDash:not([hidden])) > .page-head{display:none}
 .dispo-titre b{font-family:var(--f-title);font-size:16px;font-weight:800;color:var(--navy)}
 .dispo-titre span{font-size:12px;font-weight:700;color:var(--muted)}
 
+/* ---- Dispos ---- */
+.rappel-dispos{display:flex;align-items:center;gap:12px;margin-bottom:14px;padding:12px 14px;border-radius:16px;
+  background:var(--amber-bg);border:1px solid rgba(251,191,36,.35);color:var(--navy)}
+.rappel-dispos[hidden]{display:none}
+.rappel-dispos svg{width:22px;height:22px;flex:none;color:var(--amber)}
+.rappel-dispos p{flex:1;margin:0;font-size:13.5px;font-weight:600;line-height:1.45}
+.rappel-dispos .auto-btn{flex:none}
+.dispo-limite{margin-top:12px;font-size:13px;font-weight:600;color:var(--muted)}
+.dispo-limite b{color:var(--navy)}
+.dispo-limite.passee{color:var(--amber)}
+.dispo-total{margin:4px 0 14px;font-size:13px;color:var(--muted)}
+.dispo-total b{color:var(--navy)}
+.dispo-rien{font-size:12.5px;color:var(--muted);font-style:italic}
+.dispo-pied{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:14px}
+.dispo-absent{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--navy);cursor:pointer}
+.dispo-absent input{width:17px;height:17px;accent-color:var(--accent)}
+.dispo-lien{border:0;background:none;padding:0;margin-left:4px;font:700 13px var(--f-body);color:var(--navy);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.dispo-lien:hover{color:var(--accent-light)}
+.dispo-reglage{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;padding:12px;border-radius:14px;background:var(--tint);border:1px solid var(--line)}
+.dispo-reglage[hidden]{display:none}
+.dispo-reglage select,.dispo-reglage input{padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);font:600 13px var(--f-body);color:var(--navy)}
+.dispo-reglage span{font-size:12.5px;color:var(--muted);font-weight:600}
+.dispo-chiffres{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px}
+.dispo-chiffres small{font-size:15px;color:var(--muted);font-weight:700}
+.dispo-manquent{margin-top:10px;font-size:13px;color:var(--muted)}
+.dispo-manquent b{color:var(--red)}
+
 /* La vue de l'équipe */
 .dispo-outils{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
 .dispo-outils .dispo-barre{margin-right:auto}
@@ -1414,10 +1496,16 @@ main:has(#viewDash:not([hidden])) > .page-head{display:none}
 .dispo-planning tbody th em.rien{color:var(--red)}
 .dispo-planning tr.sans-dispo td{background:repeating-linear-gradient(135deg,transparent 0 8px,var(--tint) 8px 9px)}
 .dispo-planning td{min-width:96px}
+.dispo-puce{display:inline-block;margin:0 4px 4px 0;padding:4px 8px;border-radius:8px;background:var(--green-bg);color:var(--green);
+  font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dispo-puce.tard{background:var(--amber-bg);color:var(--amber);box-shadow:inset 0 0 0 1.5px var(--amber);cursor:help}
+.dispo-puce.retire{background:var(--tint);color:var(--muted);text-decoration:line-through;cursor:help}
 
 .dispo-legende{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:10px;font-size:12px;color:var(--muted)}
+.dispo-legende .dispo-puce{margin:0}
 
 .dispo-h3{margin:22px 0 10px;font-family:var(--f-title);font-size:15px;font-weight:800;color:var(--navy)}
+.dispo-tardifs{border:1px solid var(--line);border-radius:18px;background:var(--card)}
 
 .dispo-tardif{display:flex;justify-content:space-between;gap:12px;padding:11px 14px;border-bottom:1px solid var(--line);font-size:13px;color:var(--text)}
 .dispo-tardif:last-child{border-bottom:0}
@@ -1454,9 +1542,9 @@ main:has(#viewDash:not([hidden])) > .page-head{display:none}
 .pres-histo + .pres-legende,.fact-vide + .pres-legende{margin-top:14px}
 .pres-histo-tete + .fact-vide{margin-top:10px}
 @media (max-width:760px){
-  
-  
-  
+  .dispo-chiffres{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rappel-dispos{flex-wrap:wrap}
+  .rappel-dispos .auto-btn{width:100%;justify-content:center}
   .pres-tete{display:none}
   .pres-ligne{grid-template-columns:1fr auto;gap:6px 10px}
   .pres-val{grid-column:1 / -1;display:flex;justify-content:space-between;gap:10px}
@@ -1661,6 +1749,13 @@ main:has(#viewDash:not([hidden])) > .page-head{display:none}
   <main>
     <div class="msg msg--err" id="appError" hidden></div>
 
+    <!-- Rappel des dispos : reste là tant que la semaine n'est pas remplie. -->
+    <div class="rappel-dispos" id="rappelDispos" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+      <p id="rappelTexte"></p>
+      <button type="button" class="auto-btn principal" data-rappel-dispos>Remplir mes dispos</button>
+    </div>
+
     <div class="page-head">
       <div>
         <h1 id="pageTitre">Leads du jour</h1>
@@ -1794,6 +1889,10 @@ main:has(#viewDash:not([hidden])) > .page-head{display:none}
       <div id="lpListe"></div>
     </section>
 
+    <section id="viewDispos" hidden>
+      <div id="disposZone"></div>
+    </section>
+
     <section id="viewPresence" hidden>
       <div id="presenceZone"></div>
     </section>
@@ -1847,8 +1946,8 @@ main:has(#viewDash:not([hidden])) > .page-head{display:none}
 /* [À FOURNIR : projet Supabase de L'Institut Digital] l'URL du projet et sa clé anon.
    Tant qu'elles sont vides, la connexion affiche « Configuration Supabase
    manquante ». Jamais la clé service_role ici. */
-const SUPABASE_URL = '';
-const SUPABASE_ANON = '';
+const SUPABASE_URL = 'https://weqlmkkljbgululilhof.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndlcWxta2tsamJndWx1bGlsaG9mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2NzcwOTcsImV4cCI6MjExMjI1MzA5N30.2wIIppWLgXjCdKBq9J7CW8aodmDFoWxKZoMqA-mOb5Y';
 
 const STATUTS = [
   ['nouveau',        'Nouveau'],
@@ -1885,7 +1984,9 @@ const VUES = [
    '<path d="M3 7a2 2 0 012-2h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M16 3v4M8 3v4M3 11h18"/>'],
   ['optin',     'Opt-in',        'Formulaire rempli sur la page, accès à 14,99 € pas encore payé',
    '<path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="16" r="3"/>'],
-  ['pipeline',  'Pipeline',      'Tes leads, du plus récent au plus ancien',
+  ['rdv',       'Rendez-vous',   'Tes appels de lancement réservés après le paiement, du plus proche au plus lointain',
+   '<path d="M3 7a2 2 0 012-2h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M16 3v4M8 3v4M3 11h18"/><path d="M12 14v3l2 1"/>'],
+  ['pipeline', 'Pipeline',      'Tes leads, du plus récent au plus ancien',
    '<path d="M4 4h5v16H4zM10 4h5v10h-5zM16 4h4v6h-4z"/>'],
   ['relances',  'Relances',      'Les leads que tu dois rappeler',
    '<path d="M3 12a9 9 0 109-9"/><path d="M3 3v6h6"/><path d="M12 8v4l3 2"/>'],
@@ -1897,7 +1998,9 @@ const VUES = [
    '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M7 6H4v2a3 3 0 003 3M17 6h3v2a3 3 0 01-3 3"/>'],
   ['factures',  'Factures',      'Une facture de paiement par vente conclue',
    '<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/>'],
-  ['rapport',   'Rapport',       'Les chiffres exacts d\'une journée : leads reçus, travail fait, setter par setter',
+  ['dispos',    'Dispos',        'Tes créneaux de la semaine, à remplir avant la limite',
+   '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'],
+  ['rapport',  'Rapport',       'Les chiffres exacts d\'une journée : leads reçus, travail fait, setter par setter',
    '<path d="M9 3h6a1 1 0 011 1v1H8V4a1 1 0 011-1z"/><path d="M8 4H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-2"/><path d="M8 17v-3M12 17v-6M16 17v-4"/>'],
   ['sources',   'Sources',       'De chaque lien : visiteurs, formulaires, ventes',
    '<path d="M4 4h16l-6 8v6l-4 2v-8z"/>'],
@@ -1935,12 +2038,14 @@ const PARTENAIRES = {};
 
 /* L'équipe, et ce qu'elle voit. Une seule équipe chez L'Institut Digital
    (clé `starter`), qui travaille les leads du formulaire de la page de
-   vente : les opt-in (pas encore payé) et les accès payés. La mécanique des équipes reste en place : en ajouter une tiendrait
+   vente : les opt-in (pas encore payé) et les accès payés. Après le
+   paiement, le lead réserve son appel de lancement sur la page merci, dans
+   les dispos des setters : d'où les onglets Rendez-vous et Dispos. La mécanique des équipes reste en place : en ajouter une tiendrait
    en une ligne ici, plus une valeur dans la contrainte de la base. */
 const EQUIPES = {
   starter: {
     nom: 'Institut',
-    vues: ['jour', 'optin', 'pipeline', 'relances', 'archive', 'dashboard', 'classement', 'factures'],
+    vues: ['jour', 'optin', 'rdv', 'pipeline', 'relances', 'archive', 'dashboard', 'classement', 'factures', 'dispos'],
     saisie: false,
   },
 };
@@ -2094,6 +2199,7 @@ function deconnexion(){
     }).catch(() => {});
   }
   arreterPresence();
+  $('rappelDispos').hidden = true;
   saveSession(null); me = null;
   $('app').hidden = true; $('login').hidden = false;
 }
@@ -2147,11 +2253,14 @@ async function demarrer(){
 
   remplirMenusSetters();
 
+  // L'administrateur regarde la semaine en cours ; le setter remplit la suivante.
+  disposSemaine = me.role === 'admin' ? 0 : 1;
   // Avant l'ouverture du premier onglet : c'est elle qui envoie la
   // première action.
   demarrerPresence();
   allerA(vuesDeMonEquipe()[0][0]);
   if (me.role !== 'partenaire') lancerVeille();
+  verifierDispos();
 }
 
 /* Qui les listes et les tuiles décrivent-elles ? Un setter ne voit que lui ;
@@ -2254,15 +2363,15 @@ function construireNav(){
     <button class="nav-item ${id === vue ? 'on' : ''}" data-vue="${id}" aria-label="${lib}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ico}</svg>
       <span class="nav-lib">${lib}</span>
-      ${['jour','relances','factures','iclosed'].includes(id) ? `<span class="nav-count" id="cnt-${id}"></span>` : ''}
+      ${['jour','rdv','relances','factures','iclosed'].includes(id) ? `<span class="nav-count" id="cnt-${id}"></span>` : ''}
       <span class="nav-bulle">${lib}</span>
     </button>`).join('');
 
   $('navMob').innerHTML = mesVues.map(([id, lib, , ico]) => `
     <button class="tab-item ${id === vue ? 'on' : ''}" data-vue="${id}">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ico}</svg>
-      ${id === 'jour' ? 'Leads' : id === 'dashboard' ? 'Chiffres' : id === 'iclosed' ? 'iClosed'
-        : id === 'presence' ? 'Présence' : id === 'rapport' ? 'Rapport' : id === 'sources' ? 'Sources' : id === 'classement' ? 'Top' : lib}
+      ${id === 'jour' ? 'Leads' : id === 'rdv' ? 'RDV' : id === 'dashboard' ? 'Chiffres' : id === 'iclosed' ? 'iClosed'
+        : id === 'dispos' ? 'Dispos' : id === 'presence' ? 'Présence' : id === 'rapport' ? 'Rapport' : id === 'sources' ? 'Sources' : id === 'classement' ? 'Top' : lib}
       ${['relances','factures','iclosed'].includes(id) ? `<span class="tab-dot" id="dot-${id}" hidden></span>` : ''}
     </button>`).join('');
 
@@ -2274,7 +2383,8 @@ function construireNav(){
 function construireEntete(){
   $('thead').innerHTML = COLONNES.map(([libelle, col, al]) => {
     // « Reçu » ne veut rien dire sur un lead qu'on rappelle des mois après.
-    const lib = (col === 'created_at' && vue === 'iclosed') ? 'Date' : libelle;
+    const lib = (col === 'created_at' && vue === 'iclosed') ? 'Date'
+              : (col === 'created_at' && vue === 'rdv') ? 'Appel' : libelle;
     if (!lib) return '<div></div>';
     const actif = tri.col === col;
     return `<div style="${al === 'right' ? 'justify-self:end' : ''}">
@@ -2301,7 +2411,12 @@ function allerA(id){
   document.querySelector('.tabbar .tab-item.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
   const def = VUES.find(v => v[0] === id);
-  const [titre, sous] = [def[1], def[2]];
+  const [titre, sous] = id === 'dispos'
+      ? (me.role === 'admin' ? ['Dispos de l\'équipe', 'La semaine de chaque setter, et ce qui a bougé après la limite']
+                             : ['Mes dispos', def[2]])
+    : id === 'rdv' && me.role === 'admin'
+      ? [def[1], 'Les appels de lancement réservés de toute l\'équipe, du plus proche au plus lointain']
+    : [def[1], def[2]];
   $('mobTitle').textContent = titre;
   $('pageTitre').textContent = titre;
   $('pageSous').textContent = sous;
@@ -2309,11 +2424,12 @@ function allerA(id){
 
   // Deux vues ne montrent pas de leads : elles ont leur propre section, et
   // rien de la barre d'outils des listes ne les concerne.
-  const liste = !['dashboard', 'factures', 'partenaires', 'legalplace', 'presence', 'rapport', 'sources', 'classement'].includes(id);
+  const liste = !['dashboard', 'factures', 'partenaires', 'legalplace', 'dispos', 'presence', 'rapport', 'sources', 'classement'].includes(id);
   $('viewList').hidden = !liste;
   $('viewDash').hidden = (id !== 'dashboard');
   $('viewFactures').hidden = (id !== 'factures');
   $('viewPartenaires').hidden = (id !== 'partenaires');
+  $('viewDispos').hidden = (id !== 'dispos');
   $('viewPresence').hidden = (id !== 'presence');
   $('viewRapport').hidden = (id !== 'rapport');
   $('viewSources').hidden = (id !== 'sources');
@@ -2337,6 +2453,7 @@ function allerA(id){
   if (id === 'dashboard') chargerStats();
   else if (id === 'factures') chargerFactures();
   else if (id === 'partenaires') chargerPartenaires();
+  else if (id === 'dispos') chargerDispos();
   else if (id === 'presence') chargerPresence();
   else if (id === 'rapport') chargerRapport();
   else if (id === 'sources') chargerSources();
@@ -2394,7 +2511,7 @@ function bornesJour(decalage = 0){
   return [d.toISOString(), f.toISOString()];
 }
 
-const COLS = 'id,created_at,paye_at,first_name,last_name,email,phone,status,setter_id,follow_up_at,dials,cash_collecte,commission,notes,page_url,vivier,message_at,vague,formulaire_at,source,equipe,situation,ref,utm_source,utm_medium,utm_campaign,invite_token,acces_valide_at,invoices(created_at),enr:lead_calls(count)';
+const COLS = 'id,created_at,paye_at,first_name,last_name,email,phone,status,setter_id,follow_up_at,dials,cash_collecte,commission,notes,page_url,vivier,message_at,vague,formulaire_at,source,equipe,situation,ref,utm_source,utm_medium,utm_campaign,invite_token,acces_valide_at,rdv_at,rdv_fin_at,rdv_annule_at,invoices(created_at),enr:lead_calls(count)';
 
 /* Un lead qu'on a eu au téléphone doit avoir sa note et son
    enregistrement : c'est ce qui permet de reprendre le dossier et de
@@ -2452,13 +2569,13 @@ function carteTaux(titre, taux, seuil, base, unite, nom){
 
 async function chargerMesTaux(){
   const zone = $('mesTaux');
-  if (!me || me.role !== 'setter' || vue !== 'jour'){ zone.hidden = true; return; }
+  if (!me || me.role !== 'setter' || !['jour', 'rdv'].includes(vue)){ zone.hidden = true; return; }
   try {
     const s = await api('/rest/v1/rpc/crm_stats', {
       method: 'POST',
       body: JSON.stringify({ p_debut: debutMoisParis().toISOString(), p_fin: null, p_setter: me.user_id, p_vivier: null, p_equipe: equipeChoisie() }),
     });
-    if (vue !== 'jour') return;
+    if (!['jour', 'rdv'].includes(vue)) return;
     const appeles = s.joints + (s.sans_reponse || 0);
     zone.innerHTML = carteTaux('Mon taux de closing', s.closing_rate, SEUILS_TAUX.closing, s.joints, 'joints', 'taux de closing')
       + carteTaux('Mon connection rate', s.connection_rate, SEUILS_TAUX.connexion, s.tentes ?? appeles, 'appelés', 'connection rate');
@@ -2517,6 +2634,14 @@ async function charger(silencieux){
     q = `/rest/v1/leads?select=${COLS}`
       + (perso ? `${filtre}&created_at=gte.${d}` : '&setter_id=is.null')
       + pool + filtreEquipe + `&created_at=lt.${f}&order=created_at.asc&limit=300`;
+  } else if (vue === 'rdv'){
+    // Les appels de lancement réservés d'aujourd'hui (même passés de
+    // quelques heures : on rappelle un lead qui n'a pas décroché) et ceux qui
+    // viennent. Un setter ne voit que les siens ; un administrateur, toute
+    // l'équipe ou le setter choisi dans le menu.
+    const [d] = bornesJour();
+    q = `/rest/v1/leads?select=${COLS}${filtre}${filtreEquipe}`
+      + `&rdv_at=gte.${d}&rdv_annule_at=is.null&order=rdv_at.asc&limit=300`;
   } else if (vue === 'pipeline'){
     q = `/rest/v1/leads?select=${COLS}${filtre}${pool}${filtreEquipe}&order=created_at.desc&limit=300`;
   } else if (vue === 'relances'){
@@ -2591,6 +2716,17 @@ async function majCompteurs(){
       cIcl.hidden = iclAFaire.length === 0;
     }
     if (dotIcl){ dotIcl.textContent = iclAFaire.length; dotIcl.hidden = iclAFaire.length === 0; }
+
+    // Les appels de lancement qui restent aujourd'hui : ce que le setter a
+    // à tenir avant ce soir (toute l'équipe pour un administrateur).
+    const cRdv = $('cnt-rdv');
+    if (cRdv){
+      const qui = me.role === 'admin' ? '' : `&setter_id=eq.${me.user_id}`;
+      const aVenir = await api(`/rest/v1/leads?select=id&equipe=eq.${eq}${qui}&rdv_annule_at=is.null` +
+        `&rdv_at=gte.${new Date().toISOString()}&rdv_at=lt.${f}`).catch(() => []);
+      cRdv.textContent = aVenir.length;
+      cRdv.hidden = aVenir.length === 0;
+    }
   } catch {}
 }
 
@@ -2675,6 +2811,9 @@ function listeFiltree(){
   if (q) l = l.filter(x => [x.first_name, x.last_name, x.email, x.phone, x.source, x.situation].join(' ').toLowerCase().includes(q));
   if (filtreStatut && vue !== 'relances') l = l.filter(x => x.status === filtreStatut);
 
+  // Un agenda se lit dans l'ordre : le prochain appel en haut.
+  if (vue === 'rdv') return l.sort((a, b) => new Date(a.rdv_at) - new Date(b.rdv_at));
+
   const c = tri.col, signe = (tri.sens === 'asc' ? 1 : -1);
   l.sort((a, b) => {
     let x = a[c], y = b[c];
@@ -2705,11 +2844,13 @@ function afficher(){
     const autre = cible !== 'equipe' && cible !== me.user_id
       ? (staff.find(x => x.user_id === cible) || {}).first_name
       : null;
-    let texte = def[2];
+    let texte = vue === 'rdv' && me.role === 'admin'
+      ? 'Les appels de lancement réservés de toute l\'équipe, du plus proche au plus lointain' : def[2];
     if (vue === 'jour' && cible !== 'equipe'){
       texte = autre ? `Les leads pris aujourd'hui par ${autre}` : "Les leads que tu as pris aujourd'hui";
     } else if (autre){
-      texte = { pipeline: `Les leads de ${autre}`,
+      texte = { rdv:      `Les appels de lancement réservés de ${autre}`,
+                pipeline: `Les leads de ${autre}`,
                 relances: `Les relances de ${autre}`,
                 archive:  `L'historique de ${autre}` }[vue] || `${def[2]} — ${autre}`;
     }
@@ -2718,9 +2859,11 @@ function afficher(){
 
   if (!n){
     box.innerHTML = `<div class="empty"><span class="big">${
-      vue === 'jour' ? '📭' : vue === 'relances' ? '✅' : vue === 'pipeline' ? '🫱' : vue === 'iclosed' ? '📞' : '🗂️'}</span>${
+      vue === 'jour' ? '📭' : vue === 'relances' ? '✅' : vue === 'pipeline' ? '🫱' : vue === 'iclosed' ? '📞' : vue === 'rdv' ? '📅' : '🗂️'}</span>${
       vue === 'jour'     ? "Aucun lead pour l'instant. Ils arriveront ici dès qu'un formulaire est rempli." :
       vue === 'relances' ? 'Aucune relance en attente. Tout est à jour.' :
+      vue === 'rdv'      ? (me.role === 'admin' ? 'Aucun appel de lancement réservé à venir.'
+                            : "Aucun appel de lancement réservé pour l'instant. Remplis tes dispos (onglet Dispos) : après le paiement, le lead réserve sur les créneaux où tu es libre.") :
       vue === 'pipeline' ? "Aucun lead à toi pour l'instant. Prends-en un dans « Leads du jour »." :
       vue === 'iclosed'  ? "Aucun call iClosed à rappeler. Un administrateur t'en attribuera." :
       vue === 'optin'    ? "Aucun opt-in. Ceux qui remplissent le formulaire sans payer l'accès arrivent ici." :
@@ -2746,6 +2889,8 @@ function afficher(){
         via(l) ? `<span class="tag-via">Via ${echap(via(l))}</span>` : ''}${
         vue === 'relances' && l.vivier === 'iclosed' ? '<span class="tag-src">iClosed</span>' : ''}${
         l.situation ? `<span class="tag-src" title="Sa situation aujourd'hui">${echap(l.situation)}</span>` : ''}${
+        l.rdv_at && !l.rdv_annule_at && vue !== 'rdv'
+          ? `<span class="tag-rdv" title="Appel de lancement réservé">📅 ${echap(momentRdv(l.rdv_at))}</span>` : ''}${
         l.vivier === 'iclosed' && l.message_at
           ? '<span class="tag-msg" title="Message envoyé le ' + jourHeure(l.message_at) + '">✉ envoyé</span>' : ''}${
         !manque.length ? ''
@@ -2766,7 +2911,11 @@ function afficher(){
         // Sans cette date, on affiche celle de l'import, sans commentaire :
         // le CRM ne prétend pas savoir ce qu'on ne lui a pas dit.
         // L'heure de l'appel en gras, le jour (ou le temps qui reste) dessous.
-        vue === 'optin' ? `<span title="Formulaire rempli le ${jourHeure(l.created_at)}">${jourCourt(l.created_at)}</span><span class="age">${echap(heure(l.created_at))}</span>`
+        vue === 'rdv' ? `<span class="rdv-quand ${new Date(l.rdv_at) < maintenant ? 'passe' : ''}">${heure(l.rdv_at)}</span><span class="age">${
+            new Date(l.rdv_at) - maintenant > 0 && new Date(l.rdv_at) - maintenant < 3600000
+              ? `dans ${Math.max(1, Math.round((new Date(l.rdv_at) - maintenant) / 60000))} min`
+              : echap(new Date(l.rdv_at).toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' }))}</span>`
+        : vue === 'optin' ? `<span title="Formulaire rempli le ${jourHeure(l.created_at)}">${jourCourt(l.created_at)}</span><span class="age">${echap(heure(l.created_at))}</span>`
         : vue !== 'iclosed' ? heure(l.created_at)
           : l.formulaire_at
             ? `<span title="Formulaire rempli le ${jourHeure(l.formulaire_at)}">${
@@ -2796,6 +2945,7 @@ function lancerVeille(){
     if (document.hidden || !me) return;
     await majCompteurs();
     if (vue === 'jour' && !ouvert) await charger();
+    else if (vue === 'rdv' && !ouvert) await charger(true);
   }, VEILLE_MS);
 }
 
@@ -2803,7 +2953,7 @@ function lancerVeille(){
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !me) return;
   majCompteurs();
-  if (vue === 'jour' && !ouvert) charger();
+  if ((vue === 'jour' || vue === 'rdv') && !ouvert) charger(vue === 'rdv');
 });
 
 /* ---------------- Décompte des dix minutes ---------------- */
@@ -2985,7 +3135,7 @@ function dessinerPanneau(l){
   /* Les dix minutes n'ont de sens que sur le vivier du jour, où un lead
      frais file à quelqu'un d'autre si personne ne l'appelle. Un call
      iClosed date de plusieurs mois : rien n'expire, rien ne presse. */
-  const decompte = (l.vivier === 'iclosed' || l.vivier === 'optin' || (l.equipe && l.equipe !== 'starter')) ? '' : `
+  const decompte = l.rdv_at ? blocRdv(l) : (l.vivier === 'iclosed' || l.vivier === 'optin' || (l.equipe && l.equipe !== 'starter')) ? '' : `
     <div class="panel-reste">
       <span class="panel-reste-v v" data-deadline="${l.created_at}"></span>
       <span class="l">avant les 10 minutes</span>
@@ -3204,6 +3354,24 @@ $('panel').addEventListener('click', async (e) => {
 
   const creerAcces = e.target.closest('[data-acces-creer]');
   if (creerAcces) return creerAccesEspace(l, creerAcces);
+
+  if (e.target.closest('[data-rdv-annuler]')){
+    const bouton = e.target.closest('[data-rdv-annuler]');
+    if (!confirm(`Annuler l'appel de lancement du ${momentRdv(l.rdv_at)} ? Le créneau redevient libre sur la page de réservation.`)) return;
+    bouton.disabled = true;
+    try {
+      const [maj] = await api(`/rest/v1/leads?id=eq.${l.id}`, {
+        method: 'PATCH', headers: { 'Prefer': 'return=representation' },
+        body: JSON.stringify({ rdv_annule_at: new Date().toISOString() }),
+      });
+      Object.assign(l, maj || { rdv_annule_at: new Date().toISOString() });
+      toast('Rendez-vous annulé : le créneau est de nouveau libre');
+      dessinerPanneau(l);
+      majCompteurs();
+      if (vue === 'rdv') charger(true);
+    } catch (ex) { bouton.disabled = false; toast('Annulation impossible : ' + erreurBase(ex), true); }
+    return;
+  }
 
   if (e.target.closest('[data-enr-start]')) return demarrerEnregistrement(l);
   if (e.target.closest('[data-enr-stop]'))  return arreterEnregistrement();
@@ -3580,6 +3748,518 @@ const settersDeLEquipe = () => {
               .sort((a, b) => nomStaff(a).localeCompare(nomStaff(b), 'fr'));
 };
 const nomStaff = (s) => [s.first_name, s.last_name].filter(Boolean).join(' ') || 'Sans nom';
+
+/* ============================================================
+   RENDEZ-VOUS
+   Après le paiement de l'accès, le lead réserve son appel de lancement
+   sur la page merci, dans les dispos des setters. La base lui pose le
+   setter libre à cette heure-là et l'heure de l'appel (rdv_at). Ici :
+   l'appel en tête de fiche, et de quoi l'annuler (le créneau se libère).
+   ============================================================ */
+const momentRdv = (iso) => new Date(iso).toLocaleString('fr-FR',
+  { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+function blocRdv(l){
+  if (l.rdv_annule_at) return `<div class="rdv-fiche annule"><b>Rendez-vous annulé</b>
+    <span>Prévu le ${echap(momentRdv(l.rdv_at))} · annulé le ${jourHeure(l.rdv_annule_at)}</span></div>`;
+  const ecart = new Date(l.rdv_at) - Date.now();
+  return `<div class="rdv-fiche">
+    <b>📅 Appel de lancement réservé : ${echap(momentRdv(l.rdv_at))}</b>
+    <span>${ecart > 0 ? `Dans ${dureeTexte(ecart / 60000)}` : `Il y a ${dureeTexte(-ecart / 60000)}`}${
+      l.rdv_fin_at ? ` · ${dureeTexte((new Date(l.rdv_fin_at) - new Date(l.rdv_at)) / 60000)}` : ''}, à ton heure${
+      me.role === 'admin' && l.setter_id ? ` · avec ${echap(nomSetter(l.setter_id) || 'un setter')}` : ''}</span>
+    ${ecart > 0 ? '<button type="button" class="dispo-lien" data-rdv-annuler>Annuler le rendez-vous</button>' : ''}
+  </div>`;
+}
+
+/* ============================================================
+   DISPONIBILITÉS
+   Chaque setter donne ses créneaux de la semaine suivante avant la
+   limite (dimanche 20 h par défaut), à son heure à lui : l'équipe n'est
+   pas toute en France. Ses dispos sont aussi le calendrier de la page
+   merci : la personne qui vient de payer y voit les créneaux où au moins
+   un setter est libre. La base marque ce qui bouge après la limite ; ici
+   le setter remplit, et l'administrateur lit la semaine de tout le monde.
+   ============================================================ */
+const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+let reglagesCrm = { dispos_jour_limite: 7, dispos_heure_limite: '20:00:00', rdv_duree_min: 30, rdv_delai_min: 60, rdv_horizon_jours: 14 };
+let dispos = [], absences = [];
+let disposSemaine = 1;          // 0 = cette semaine, 1 = la suivante…
+let disposQui = '', disposHeure = 'moi';
+
+function lundi(decalage = 0){
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - (d.getDay() + 6) % 7 + 7 * decalage);
+  return isoJour(d);
+}
+const hm = (t) => String(t || '').slice(0, 5);
+const enMinutes = (t) => { const [h, m] = hm(t).split(':').map(Number); return h * 60 + m; };
+const versHeure = (n) => `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+const dateCourte = (s) => lireJour(s).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+const jourCourtNom = (s) => lireJour(s).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' });
+
+/* La limite d'une semaine, à l'heure de ce navigateur : le jour réglé de
+   la semaine d'avant, à l'heure réglée. Même calcul que limite_dispos. */
+function limiteDe(semaine){
+  const d = lireJour(plusJours(semaine, reglagesCrm.dispos_jour_limite - 8));
+  const [h, m] = hm(reglagesCrm.dispos_heure_limite).split(':').map(Number);
+  d.setHours(h, m, 0, 0);
+  return d;
+}
+const texteLimite = (semaine) =>
+  `${limiteDe(semaine).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })} à ${hm(reglagesCrm.dispos_heure_limite)}`;
+
+async function chargerReglages(){
+  try {
+    const [r] = await api('/rest/v1/crm_reglages?select=*&id=eq.1') || [];
+    if (r) reglagesCrm = { ...reglagesCrm, ...r };
+  } catch { /* section M d'INSTALLATION.sql pas encore passée : dimanche 20 h, 30 min */ }
+}
+
+/* Le rappel : tant que la semaine en cours ou la suivante est vide alors
+   que sa limite est passée, il reste en haut de chaque page. */
+async function verifierDispos(){
+  const bandeau = $('rappelDispos');
+  if (!me || me.role !== 'setter'){ bandeau.hidden = true; return; }
+  await chargerReglages();
+  const semaines = [lundi(0), lundi(1)];
+  let faites;
+  try {
+    const [d, a] = await Promise.all([
+      api(`/rest/v1/dispos?select=semaine&setter_id=eq.${me.user_id}&supprime_at=is.null&semaine=in.(${semaines})`),
+      api(`/rest/v1/dispos_absences?select=semaine&setter_id=eq.${me.user_id}&semaine=in.(${semaines})`),
+    ]);
+    faites = [...d, ...a].map(x => x.semaine);
+  } catch { bandeau.hidden = true; return; }
+  const manque = semaines.findIndex(s => !faites.includes(s) && Date.now() > limiteDe(s));
+  bandeau.hidden = manque < 0;
+  if (manque < 0) return;
+  bandeau.dataset.semaine = manque;
+  $('rappelTexte').innerHTML = `Tes dispos de la semaine du <b>${dateCourte(semaines[manque])}</b> ne sont pas remplies.
+    La limite était ${texteLimite(semaines[manque])}, ton heure. Sans dispos, aucun appel de lancement pour toi.`;
+}
+
+async function chargerDispos(){
+  await chargerReglages();
+  if (me.role === 'admin') return chargerDisposEquipe();
+  const zone = $('disposZone'), sem = lundi(disposSemaine);
+  zone.innerHTML = '<div class="skel"></div>'.repeat(3);
+  try {
+    // La semaine d'avant aussi : de quoi la reprendre d'un clic.
+    [dispos, absences] = await Promise.all([
+      api(`/rest/v1/dispos?select=*&setter_id=eq.${me.user_id}&supprime_at=is.null` +
+          `&semaine=in.(${plusJours(sem, -7)},${sem})&order=jour,debut`),
+      api(`/rest/v1/dispos_absences?select=*&setter_id=eq.${me.user_id}&semaine=eq.${sem}`),
+    ]);
+    // Les appels déjà réservés de la semaine : la grille les montre, et on ne
+    // retire pas une dispo sous un appel.
+    mesRdv = await api(`/rest/v1/leads?select=id,first_name,last_name,rdv_at,rdv_fin_at&setter_id=eq.${me.user_id}` +
+      `&rdv_annule_at=is.null&rdv_at=gte.${lireJour(sem).toISOString()}&rdv_at=lt.${lireJour(plusJours(sem, 7)).toISOString()}`).catch(() => []);
+  } catch {
+    zone.innerHTML = `<div class="fact-vide">Les dispos ne sont pas encore installées dans la base.<br>
+      Passe la section <b>M</b> d'<b>INSTALLATION.sql</b> dans Supabase.</div>`;
+    return;
+  }
+  dessinerGrille();
+}
+
+function barreSemaine(min, max){
+  const sem = lundi(disposSemaine);
+  const nom = disposSemaine === 0 ? 'Cette semaine' : disposSemaine === 1 ? 'La semaine prochaine'
+            : disposSemaine === -1 ? 'La semaine dernière'
+            : disposSemaine > 0 ? `Dans ${disposSemaine} semaines` : `Il y a ${-disposSemaine} semaines`;
+  return `<div class="dispo-barre">
+      <button type="button" class="dispo-fleche" data-dispo-semaine="-1" ${disposSemaine <= min ? 'disabled' : ''} aria-label="Semaine d'avant">‹</button>
+      <div class="dispo-titre"><b>Du ${dateCourte(sem)} au ${dateCourte(plusJours(sem, 6))}</b><span>${nom}</span></div>
+      <button type="button" class="dispo-fleche" data-dispo-semaine="1" ${disposSemaine >= max ? 'disabled' : ''} aria-label="Semaine d'après">›</button>
+    </div>`;
+}
+
+/* ---- La grille d'un setter ----
+   Ses dispos sont son agenda : la semaine de 8 h à 22 h, une case par
+   appel. Une case = un appel de lancement (30 min par défaut, la durée
+   réglée dans le CRM), suivi de 15 min de pause. Un clic coche ou décoche
+   la case, « Tout le jour » et « Toute la semaine » cochent tout ; chaque
+   changement s'enregistre aussitôt et part sur la page merci. En base,
+   chaque case cochée est une dispo de la durée d'un appel : la page de
+   réservation en tire exactement un créneau. */
+const GRILLE_PAUSE = 15, GRILLE_DEBUT = 8 * 60, GRILLE_FIN = 22 * 60;
+const dureeAppel = () => Number(reglagesCrm.rdv_duree_min) || 30;
+const pasGrille = () => dureeAppel() + GRILLE_PAUSE;
+// Les débuts des cases d'une journée, tant que l'appel finit avant 22 h.
+function debutsGrille(){
+  const l = [];
+  for (let m = GRILLE_DEBUT; m + dureeAppel() <= GRILLE_FIN; m += pasGrille()) l.push(m);
+  return l;
+}
+let mesRdv = [];
+// L'heure à laquelle une case de ce jour commence, à l'heure de ce navigateur.
+const instant = (jour, m) => { const d = lireJour(jour); d.setMinutes(m); return d; };
+// Un appel qui commence dans cette case (pause comprise).
+const sousUnAppel = (r, jour, m) => new Date(r.rdv_at) >= instant(jour, m) && new Date(r.rdv_at) < instant(jour, m + pasGrille());
+
+// Les cases cochées d'un jour : celles dont l'appel tient dans une de ses dispos.
+const cellulesDe = (liste) => new Set(debutsGrille().filter(m =>
+  liste.some(d => enMinutes(d.debut) <= m && m + dureeAppel() <= enMinutes(d.fin))));
+// Des cases cochées aux dispos : une par appel (elles ne se touchent pas,
+// la pause les sépare).
+function plagesDe(set){
+  const ms = [...set].sort((a, b) => a - b), plages = [];
+  ms.forEach(m => {
+    const der = plages[plages.length - 1];
+    if (der && der.fin === m) der.fin = m + dureeAppel(); else plages.push({ debut: m, fin: m + dureeAppel() });
+  });
+  return plages;
+}
+
+function dessinerGrille(){
+  const sem = lundi(disposSemaine), auj = isoJour(new Date()), maintenant = Date.now();
+  const jours = JOURS.map((_, i) => plusJours(sem, i));
+  const siens = dispos.filter(d => d.semaine === sem);
+  const avant = dispos.filter(d => d.semaine === plusJours(sem, -7) && plusJours(d.jour, 7) >= auj);
+  const absent = absences.some(a => a.semaine === sem);
+  const passee = maintenant > limiteDe(sem);
+  const lignes = debutsGrille(), duree = dureeAppel();
+  const plage = (m) => `${versHeure(m)} – ${versHeure(m + duree)}`;
+  const parJour = Object.fromEntries(jours.map(j => [j, cellulesDe(siens.filter(d => d.jour === j))]));
+  const total = jours.reduce((n, j) => n + parJour[j].size, 0);
+  const appelA = (jour, m) => mesRdv.find(r => sousUnAppel(r, jour, m));
+  const tardifs = siens.filter(d => d.tardif).length;
+
+  $('disposZone').innerHTML = `
+    ${barreSemaine(0, 3)}
+    <p class="dispo-limite ${passee ? 'passee' : ''}">${passee
+      ? `La limite était ${texteLimite(sem)}. Tu peux encore modifier, mais chaque changement est signalé${
+          tardifs ? ` (${tardifs} créneau${tardifs > 1 ? 'x' : ''} touché${tardifs > 1 ? 's' : ''} après la limite)` : ''}.`
+      : `À remplir avant ${texteLimite(sem)}, ton heure (${echap(ville(monFuseau()))}).`}</p>
+    <div class="grille-aide">
+      <b>Chaque case = un appel de lancement de ${duree} min</b>, par exemple ${plage(GRILLE_DEBUT)}. Entre deux cases,
+      ${GRILLE_PAUSE} min de pause : l'appel suivant est à ${versHeure(GRILLE_DEBUT + pasGrille())}.
+      Clique sur une case pour te rendre dispo, reclique pour la retirer. C'est enregistré tout de suite,
+      et la case apparaît sur la page merci, où le lead qui vient de payer réserve son appel.
+    </div>
+    <div class="grille-outils">
+      <p class="dispo-total">${total ? `<b>${total} appel${total > 1 ? 's' : ''} possible${total > 1 ? 's' : ''}</b> cette semaine · ${mesRdv.length} réservé${mesRdv.length > 1 ? 's' : ''}`
+        : absent ? 'Tu as indiqué ne pas être disponible cette semaine.' : 'Aucune case cochée pour l\'instant.'}</p>
+      <span class="grille-etat" id="grilleEtat" aria-live="polite"></span>
+      <button type="button" class="auto-btn" data-grille-semaine="tout">Toute la semaine, 8 h – 22 h</button>
+      ${siens.length ? '<button type="button" class="auto-btn" data-grille-semaine="rien">Tout vider</button>' : ''}
+    </div>
+    <div class="grille-zone"><table class="grille">
+      <thead><tr><th></th>${jours.map(j => `<th class="${j < auj ? 'passe' : ''} ${j === auj ? 'auj' : ''}">
+        <span>${lireJour(j).toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')}</span><b>${lireJour(j).getDate()}</b>
+        ${j < auj ? '' : `<button type="button" class="grille-jour" data-grille-jour="${j}">${parJour[j].size ? 'Vider le jour' : 'Tout le jour'}</button>`}</th>`).join('')}</tr></thead>
+      <tbody>${lignes.map(m => `<tr><th>${plage(m)}</th>${jours.map(j => {
+        const passe = instant(j, m + duree) <= maintenant, on = parJour[j].has(m), rdv = appelA(j, m);
+        return `<td class="${on ? 'on' : ''} ${passe ? 'passe' : ''} ${rdv ? 'rdv' : ''}" ${passe ? '' : `data-grille="${j}|${m}"`}
+          title="${echap(`${JOURS[(lireJour(j).getDay() + 6) % 7]} ${plage(m)}${rdv ? ' · appel avec ' + nomLead(rdv) : on ? ' · dispo' : ''}`)}"><span>${
+          rdv ? '📞 ' + echap(rdv.first_name || 'Appel') : on ? '✓ Dispo' : passe ? '' : '+ Dispo'}</span></td>`;
+      }).join('')}</tr>`).join('')}</tbody>
+    </table></div>
+    <p class="grille-legende"><i class="on"></i> Dispo : le lead peut réserver cet appel <i class="rdv"></i> Appel réservé <i></i> Pas dispo</p>
+    ${siens.length ? '' : `<div class="dispo-pied">
+      ${avant.length ? `<button type="button" class="auto-btn" data-dispo-reprendre>Reprendre mes créneaux de la semaine d'avant (${avant.length})</button>` : ''}
+      <label class="dispo-absent"><input type="checkbox" data-dispo-absent ${absent ? 'checked' : ''}> Je ne suis pas disponible cette semaine</label>
+    </div>`}`;
+}
+
+/* Écrit un jour tel que la grille le veut : on garde ce qui ne bouge pas,
+   on ajuste, on retire, on ajoute — dans cet ordre, pour que deux créneaux
+   ne se chevauchent jamais en route. */
+async function ecrireJour(jour, voulu){
+  const avant = dispos.filter(d => d.jour === jour && !d.supprime_at)
+                      .map(d => ({ id: d.id, debut: enMinutes(d.debut), fin: enMinutes(d.fin) }));
+  const plages = plagesDe(voulu), libres = [...avant], paires = [];
+  plages.forEach(p => {
+    const i = libres.findIndex(e => e.debut < p.fin && e.fin > p.debut);
+    if (i >= 0) paires.push([libres.splice(i, 1)[0], p]); else paires.push([null, p]);
+  });
+  for (const e of libres)
+    await api('/rest/v1/rpc/supprimer_dispo', { method: 'POST', body: JSON.stringify({ p_id: e.id }) });
+  for (const [e, p] of paires.filter(([e, p]) => e && (e.debut !== p.debut || e.fin !== p.fin)))
+    await enregistrerDispo(e.id, jour, versHeure(p.debut), versHeure(p.fin));
+  for (const [, p] of paires.filter(([e]) => !e))
+    await enregistrerDispo(null, jour, versHeure(p.debut), versHeure(p.fin));
+}
+
+/* Les clics s'enchaînent vite : la grille change tout de suite à l'écran
+   (`voulu`), et les jours touchés s'écrivent un par un derrière. On ne
+   redessine qu'à la fin, depuis la base. */
+const voulu = new Map(), aEcrire = new Set();
+let ecriture = false;
+const etatDe = (jour) => voulu.get(jour)
+  || cellulesDe(dispos.filter(d => d.jour === jour && !d.supprime_at));
+
+async function ecrireEnAttente(){
+  if (ecriture) return;
+  ecriture = true;
+  const etat = (t) => { const el = $('grilleEtat'); if (el) el.textContent = t; };
+  etat('Enregistrement…');
+  let rate = null;
+  while (aEcrire.size){
+    const jour = aEcrire.values().next().value;
+    aEcrire.delete(jour);
+    try {
+      await ecrireJour(jour, new Set(voulu.get(jour)));
+      // Relire la semaine : le jour suivant se compare à la base, pas à l'écran.
+      dispos = await api(`/rest/v1/dispos?select=*&setter_id=eq.${me.user_id}&supprime_at=is.null` +
+                         `&semaine=in.(${plusJours(lundi(disposSemaine), -7)},${lundi(disposSemaine)})&order=jour,debut`);
+    } catch (err) { rate = err; }
+  }
+  ecriture = false;
+  voulu.clear();
+  if (rate) toast(erreurBase(rate), true);
+  await apresDispo();
+  if (!rate){ etat('✓ Enregistré'); setTimeout(() => etat(''), 2500); }
+}
+function changer(jour, set){
+  voulu.set(jour, set);
+  aEcrire.add(jour);
+  document.querySelectorAll(`[data-grille^="${jour}|"]`).forEach(td => {
+    const on = set.has(Number(td.dataset.grille.split('|')[1]));
+    td.classList.toggle('on', on);
+    if (!td.classList.contains('rdv')) td.querySelector('span').textContent = on ? '✓ Dispo' : '+ Dispo';
+  });
+  ecrireEnAttente();
+}
+
+document.addEventListener('click', (e) => {
+  const c = e.target.closest('[data-grille]'), jb = e.target.closest('[data-grille-jour]'), sb = e.target.closest('[data-grille-semaine]');
+  if (!c && !jb && !sb) return;
+  const sem = lundi(disposSemaine), maintenant = Date.now();
+  // Les cases d'un jour qu'on peut encore toucher (pas déjà passées).
+  const ouvertes = (jour) => debutsGrille().filter(m => instant(jour, m + dureeAppel()) > maintenant);
+  const appel = (jour, m) => mesRdv.some(r => sousUnAppel(r, jour, m));
+  // Vider un jour garde le passé et les cases où un appel est réservé.
+  const vide = (jour) => new Set([...etatDe(jour)].filter(m => instant(jour, m + dureeAppel()) <= maintenant || appel(jour, m)));
+
+  if (c){
+    const [jour, m] = c.dataset.grille.split('|'), min = Number(m), set = new Set(etatDe(jour));
+    if (set.has(min)){
+      if (appel(jour, min)) return toast('Un appel est réservé à cette heure : annule-le d\'abord depuis sa fiche (onglet Rendez-vous).', true);
+      set.delete(min);
+    } else set.add(min);
+    return changer(jour, set);
+  }
+  if (jb){
+    const jour = jb.dataset.grilleJour;
+    return changer(jour, etatDe(jour).size ? vide(jour) : new Set([...etatDe(jour), ...ouvertes(jour)]));
+  }
+  const tout = sb.dataset.grilleSemaine === 'tout', auj = isoJour(new Date());
+  JOURS.map((_, i) => plusJours(sem, i)).filter(j => j >= auj).forEach(jour =>
+    changer(jour, tout ? new Set([...etatDe(jour), ...ouvertes(jour)]) : vide(jour)));
+});
+
+const enregistrerDispo = (id, jour, debut, fin) => api('/rest/v1/rpc/enregistrer_dispo', {
+  method: 'POST',
+  body: JSON.stringify({ p_id: id, p_jour: jour, p_debut: debut, p_fin: fin, p_fuseau: monFuseau() })
+});
+
+async function apresDispo(){
+  await chargerDispos();
+  verifierDispos();
+}
+
+/* ---- Côté administrateur : la semaine de toute l'équipe ---- */
+async function chargerDisposEquipe(){
+  const zone = $('disposZone'), sem = lundi(disposSemaine);
+  zone.innerHTML = '<div class="skel"></div>'.repeat(4);
+  try {
+    // Les semaines voisines aussi : à ton heure, un créneau peut changer
+    // de jour, donc de semaine.
+    [dispos, absences] = await Promise.all([
+      api(`/rest/v1/dispos?select=*&semaine=in.(${plusJours(sem, -7)},${sem},${plusJours(sem, 7)})&order=debut_at`),
+      api(`/rest/v1/dispos_absences?select=*&semaine=eq.${sem}`),
+    ]);
+  } catch {
+    zone.innerHTML = `<div class="fact-vide">Les dispos ne sont pas encore installées dans la base.<br>
+      Passe la section <b>M</b> d'<b>INSTALLATION.sql</b> dans Supabase.</div>`;
+    return;
+  }
+  dessinerDisposEquipe();
+}
+
+/* Où tombe un créneau, et à quelle heure, selon l'heure choisie : la
+   tienne (celle de ce navigateur) ou celle du setter. */
+function placer(d){
+  if (disposHeure === 'setter') return { jour: d.jour, debut: hm(d.debut), fin: hm(d.fin) };
+  const a = new Date(d.debut_at), b = new Date(d.fin_at);
+  const h = (x) => x.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  return { jour: isoJour(a), debut: h(a), fin: h(b) + (isoJour(b) !== isoJour(a) ? ' (+1 j)' : '') };
+}
+
+function puceDispo(d){
+  const p = placer(d);
+  let classe = 'dispo-puce', note = '';
+  if (d.supprime_at){
+    classe += ' retire';
+    note = `Retiré le ${momentTexte(d.supprime_at)}, après la limite`;
+  } else if (d.tardif){
+    classe += ' tard';
+    note = d.ancien
+      ? `Changé le ${momentTexte(d.modifie_at)}, après la limite. Prévu avant : ${placer(d.ancien).debut}–${placer(d.ancien).fin}`
+      : `Ajouté le ${momentTexte(d.created_at)}, après la limite`;
+  }
+  return `<span class="${classe}" ${note ? `title="${echap(note)}"` : ''}>${p.debut}–${p.fin}</span>`;
+}
+
+/* Les règles de réservation de l'appel de lancement : durée, préavis,
+   horizon. La page merci les lit dans la base. */
+function blocReglagesRdv(){
+  return `
+    <form class="rdv-reglage" id="rdvReglage">
+      <b>Appels de lancement :</b>
+      <input type="number" name="duree" min="10" max="180" step="5" value="${reglagesCrm.rdv_duree_min || 30}" aria-label="Durée d'un appel"> min chacun,
+      réservables au plus tôt <input type="number" name="delai" min="0" max="2880" step="15" value="${reglagesCrm.rdv_delai_min ?? 60}" aria-label="Préavis"> min à l'avance,
+      sur les <input type="number" name="horizon" min="1" max="60" value="${reglagesCrm.rdv_horizon_jours || 14}" aria-label="Horizon"> prochains jours.
+      <button type="submit" class="auto-btn principal">Enregistrer</button>
+      <p>Sur la page merci, la personne qui vient de payer voit les créneaux où au moins un setter est libre.
+        L'appel va au setter libre à l'heure choisie ; s'ils sont plusieurs, à celui qui a le moins d'appels ce jour-là.</p>
+    </form>`;
+}
+
+function dessinerDisposEquipe(){
+  const sem = lundi(disposSemaine);
+  const jours = JOURS.map((_, i) => plusJours(sem, i));
+  const tous = settersDeLEquipe();
+  const setters = disposQui ? tous.filter(s => s.user_id === disposQui) : tous;
+  // Ce qui tombe dans la semaine affichée, à l'heure choisie.
+  const visibles = dispos.filter(d => jours.includes(placer(d).jour));
+  const actifsDe = (id) => dispos.some(d => d.setter_id === id && d.semaine === sem && !d.supprime_at);
+  const absentsDe = (id) => absences.some(a => a.setter_id === id);
+  const remplis = tous.filter(s => actifsDe(s.user_id));
+  const absents = tous.filter(s => !actifsDe(s.user_id) && absentsDe(s.user_id));
+  const rien = tous.filter(s => !actifsDe(s.user_id) && !absentsDe(s.user_id));
+  const tardifs = dispos.filter(d => d.semaine === sem && d.tardif && (!disposQui || d.setter_id === disposQui))
+                        .sort((a, b) => new Date(b.modifie_at) - new Date(a.modifie_at));
+  const decalage = (tz) => {
+    const n = new Date();
+    const ici = new Date(n.toLocaleString('en-US')), la = new Date(n.toLocaleString('en-US', { timeZone: tz }));
+    const h = Math.round((la - ici) / 1800000) / 2;
+    return h === 0 ? '' : `${h > 0 ? '+' : '−'}${String(Math.abs(h)).replace('.', ',')} h`;
+  };
+  const fuseauDe = (id) => (dispos.find(d => d.setter_id === id) || {}).fuseau;
+  const jl = JOURS[reglagesCrm.dispos_jour_limite - 1].toLowerCase();
+
+  $('disposZone').innerHTML = `
+    <div class="dispo-outils">
+      ${barreSemaine(-8, 3)}
+      <select id="disposQui" aria-label="Setter">
+        <option value="">Tous les setters</option>
+        ${tous.map(s => `<option value="${s.user_id}" ${s.user_id === disposQui ? 'selected' : ''}>${echap(nomStaff(s))}</option>`).join('')}
+      </select>
+      <div class="dispo-bascule" role="group" aria-label="Heure affichée">
+        <button type="button" data-dispo-heure="moi" class="${disposHeure === 'moi' ? 'on' : ''}">Mon heure</button>
+        <button type="button" data-dispo-heure="setter" class="${disposHeure === 'setter' ? 'on' : ''}">Heure du setter</button>
+      </div>
+    </div>
+    <p class="dispo-limite">Limite : <b>${jl} ${hm(reglagesCrm.dispos_heure_limite)}</b>, à l'heure de chaque setter.
+      <button type="button" class="dispo-lien" data-dispo-reglage>Modifier</button></p>
+    <form class="dispo-reglage" id="disposReglage" hidden>
+      <select name="jour" aria-label="Jour de la limite">${JOURS.map((j, i) =>
+        `<option value="${i + 1}" ${i + 1 === reglagesCrm.dispos_jour_limite ? 'selected' : ''}>${j}</option>`).join('')}</select>
+      <input type="time" name="heure" step="900" value="${hm(reglagesCrm.dispos_heure_limite)}" aria-label="Heure de la limite">
+      <button type="submit" class="auto-btn principal">Enregistrer</button>
+      <span>de la semaine qui précède</span>
+    </form>
+    ${blocReglagesRdv()}
+    <div class="auto-chiffres dispo-chiffres">
+      <div><span>Ont rempli</span><b class="num">${remplis.length}<small>/${tous.length}</small></b></div>
+      <div class="${rien.length ? 'a-verifier' : ''}"><span>Rien donné</span><b class="num">${rien.length}</b></div>
+      <div><span>Pas disponibles</span><b class="num">${absents.length}</b></div>
+      <div class="${tardifs.length ? 'a-verifier' : ''}"><span>Changements tardifs</span><b class="num">${tardifs.length}</b></div>
+    </div>
+    ${rien.length ? `<p class="dispo-manquent">Rien donné : ${rien.map(s => `<b>${echap(nomStaff(s))}</b>`).join(', ')}</p>` : ''}
+    <div class="dispo-planning-zone">
+      <table class="dispo-planning">
+        <thead><tr><th>Setter</th>${jours.map(j => `<th>${jourCourtNom(j)}</th>`).join('')}</tr></thead>
+        <tbody>${setters.map(s => {
+          const tz = fuseauDe(s.user_id), ecart = tz ? decalage(tz) : '';
+          const a = actifsDe(s.user_id), ab = absentsDe(s.user_id);
+          return `<tr class="${!a && !ab ? 'sans-dispo' : ''}">
+            <th><b>${echap(nomStaff(s))}</b>${tz ? `<span title="${ecart ? `${ecart} par rapport à ton heure` : 'Même heure que toi'}">${echap(ville(tz))}${ecart ? ` · ${ecart}` : ''}</span>` : ''}
+              ${!a ? `<em class="${ab ? '' : 'rien'}">${ab ? 'Pas disponible' : 'Rien donné'}</em>` : ''}</th>
+            ${jours.map(j => `<td>${visibles.filter(d => d.setter_id === s.user_id && placer(d).jour === j)
+              .sort((x, y) => placer(x).debut.localeCompare(placer(y).debut))
+              .map(puceDispo).join('')}</td>`).join('')}
+          </tr>`;
+        }).join('') || `<tr><td colspan="8" class="dispo-rien">Aucun setter dans cette équipe.</td></tr>`}</tbody>
+      </table>
+    </div>
+    <p class="dispo-legende"><span class="dispo-puce">Prévu</span><span class="dispo-puce tard">Changé ou ajouté après la limite</span><span class="dispo-puce retire">Retiré après la limite</span></p>
+    ${tardifs.length ? `<h3 class="dispo-h3">Changements après la limite</h3>
+      <div class="dispo-tardifs">${tardifs.map(d => {
+        const s = staff.find(x => x.user_id === d.setter_id), p = placer(d);
+        const jourTxt = lireJour(p.jour).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' });
+        const quoi = d.supprime_at ? `a retiré <b>${jourTxt} ${p.debut}–${p.fin}</b>`
+          : d.ancien ? `a changé <b>${lireJour(placer(d.ancien).jour).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' })} ${placer(d.ancien).debut}–${placer(d.ancien).fin}</b> en <b>${jourTxt} ${p.debut}–${p.fin}</b>`
+          : `a ajouté <b>${jourTxt} ${p.debut}–${p.fin}</b>`;
+        return `<div class="dispo-tardif"><span><b>${echap(s ? nomStaff(s) : 'Ancien setter')}</b> ${quoi}</span>
+          <time>${momentTexte(d.supprime_at || d.modifie_at)}</time></div>`;
+      }).join('')}</div>` : ''}`;
+}
+
+document.addEventListener('click', async (e) => {
+  if (e.target.closest('[data-rappel-dispos]')){
+    disposSemaine = Number($('rappelDispos').dataset.semaine || 1);
+    return allerA('dispos');
+  }
+  const fl = e.target.closest('[data-dispo-semaine]');
+  if (fl){ disposSemaine += Number(fl.dataset.dispoSemaine); return chargerDispos(); }
+  const h = e.target.closest('[data-dispo-heure]');
+  if (h){ disposHeure = h.dataset.dispoHeure; return dessinerDisposEquipe(); }
+  if (e.target.closest('[data-dispo-reglage]')){ $('disposReglage').hidden = !$('disposReglage').hidden; return; }
+
+  const r = e.target.closest('[data-dispo-reprendre]');
+  if (r){
+    r.disabled = true; r.textContent = 'Copie…';
+    const sem = lundi(disposSemaine), auj = isoJour(new Date());
+    const aCopier = dispos.filter(d => d.semaine === plusJours(sem, -7) && plusJours(d.jour, 7) >= auj);
+    let rates = 0;
+    for (const d of aCopier){
+      try { await enregistrerDispo(null, plusJours(d.jour, 7), hm(d.debut), hm(d.fin)); }
+      catch { rates++; }
+    }
+    if (rates) toast(`${rates} créneau${rates > 1 ? 'x' : ''} n'${rates > 1 ? 'ont' : 'a'} pas pu être repris.`, true);
+    return apresDispo();
+  }
+});
+
+document.addEventListener('change', async (e) => {
+  if (e.target.id === 'disposQui'){ disposQui = e.target.value; return dessinerDisposEquipe(); }
+
+  const abs = e.target.closest('[data-dispo-absent]');
+  if (abs){
+    try {
+      await api('/rest/v1/rpc/declarer_absence', { method: 'POST',
+        body: JSON.stringify({ p_semaine: lundi(disposSemaine), p_absent: abs.checked, p_fuseau: monFuseau() }) });
+      await apresDispo();
+    } catch (err) { abs.checked = !abs.checked; toast(erreurBase(err), true); }
+  }
+});
+
+document.addEventListener('submit', async (e) => {
+  if (e.target.id === 'rdvReglage'){
+    e.preventDefault();
+    const f = new FormData(e.target);
+    try {
+      await api('/rest/v1/crm_reglages?id=eq.1', { method: 'PATCH',
+        body: JSON.stringify({ rdv_duree_min: Number(f.get('duree')), rdv_delai_min: Number(f.get('delai')),
+                               rdv_horizon_jours: Number(f.get('horizon')) }) });
+      toast('Réglages des appels de lancement enregistrés.');
+      chargerDispos();
+    } catch (err) { toast(erreurBase(err), true); }
+    return;
+  }
+  if (e.target.id !== 'disposReglage') return;
+  e.preventDefault();
+  const f = new FormData(e.target);
+  try {
+    await api('/rest/v1/crm_reglages?id=eq.1', { method: 'PATCH',
+      body: JSON.stringify({ dispos_jour_limite: Number(f.get('jour')), dispos_heure_limite: f.get('heure') }) });
+    toast('Limite enregistrée.');
+    chargerDispos();
+  } catch (err) { toast(erreurBase(err), true); }
+});
 
 /* ============================================================
    PRÉSENCE
