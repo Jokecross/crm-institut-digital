@@ -25,20 +25,19 @@
 - [ ] Les remboursements Whop ne sont pas suivis par le CRM (le lead reste « payé »).
 
 ## L'offre
-- [ ] **Prix et commissions des abonnements** `[À FOURNIR]` : table `tarifs_offres`, à zéro.
-      Le modèle d'origine vendait Mensuel Builder / Annuel Starter / Annuel Builder ; montants
-      retirés. Une fois connus, dans le SQL Editor (exemple, valeurs à remplacer) :
+- [x] Prix et commissions des abonnements (décision du 07/12) : ceux d'ACE, Mensuel Builder
+      200 $ / 10 % = 20 $, Annuel Starter 250 $ / 12,5 % = 31,25 $, Annuel Builder 475 $ /
+      15 % = 71,25 $ (table `tarifs_offres`). Pour en changer, dans le SQL Editor :
       ```sql
       update public.tarifs_offres set prix = 200, taux = 0.10 where statut = 'monthly';
-      update public.tarifs_offres set prix = 250, taux = 0.125 where statut = 'yearly';
-      update public.tarifs_offres set prix = 475, taux = 0.15 where statut = 'yearly_builder';
       update public.leads set cash_collecte = cash_collecte where status::text in ('monthly','yearly','yearly_builder');
       ```
       Le CRM relit ces valeurs à la connexion. Si les noms des offres changent, les libellés
       sont dans `STATUTS` (index.html) et `tarifs_offres.libelle`.
-- [ ] **À VALIDER** : la formule « Accès 14,99 € » (`acces`) ouvre les modules 1 à 20 de
-      l'espace membre. Si l'accès payé doit ouvrir moins : `update public.plans set
-      dernier_module = … where code = 'acces'; select * from public.formules_recalculer();`
+- [ ] **Date de l'appel réservé** : l'élève réserve son appel de lancement sur la page merci,
+      juste après le paiement. Le CRM affiche seulement « Appel de lancement à passer ». Pour
+      y voir la date, il faudrait que l'outil de réservation écrive `leads.rdv_at` (comme sur
+      Sirius) : pas construit, à décider.
 - [ ] À VALIDER : formules des abonnements dans l'espace membre (Mensuel Builder 1-8, Annuel
       Starter 1-14, Annuel Builder 1-20) et le rythme (1 module avant le jour 3, tout au jour 3).
 - [ ] Workshop : titres « Jour N [À FOURNIR] », résumés et prompts à saisir dans le

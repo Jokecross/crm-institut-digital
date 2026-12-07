@@ -23,7 +23,7 @@ supabase/remise-a-zero.sql       vide les données de test
 scripts/creer-comptes.mjs        crée le premier admin et les comptes de l'équipe
 scripts/equipe.exemple.json      modèle de la liste de l'équipe (la vraie : scripts/equipe.json, hors git)
 scripts/installation-admin.exemple.sql  droits admin d'un compte créé à la main
-scripts/generer-a-coller.sh      fabrique scripts/installation-a-coller.sql (base + admin, hors git)
+scripts/generer-a-coller.sh      fabrique scripts/installation-a-coller.sql (la base seule, hors git)
 scripts/cle-rapport.mjs          tire la clé du rapport
 docs/CONTRAT-BASE.md             ce que l'espace membre et la page attendent de la base
 docs/TESTS.md, docs/tests/       les tests de la base sur un Postgres local
@@ -41,15 +41,17 @@ A-COMPLETER.md                   ce qu'il reste à fournir ou à décider
    Whop confirme, la fonction `whop-webhook` appelle `whop_paiement_recu` : `paye_at` est
    posé et le lead passe dans **Leads du jour**, pastille « Payé 14,99 € », sonnerie, compte à
    rebours de 10 minutes qui part du paiement. La page merci vérifie le paiement avec
-   `paiement_confirme`.
+   `paiement_confirme`, puis l'élève y réserve son appel de lancement.
 3. **Appel de lancement.** La fiche affiche « Appel de lancement à passer » (puis « passé »
-   dès qu'un appel est compté). Le premier setter qui prend le lead l'a pour lui.
-4. **Accès.** Dans la fiche, **Créer l'accès** : invitation à usage unique (14 jours),
-   formule « Accès 14,99 € » pour un lead payé, ou celle de l'abonnement s'il en vend un.
-   Lien `ESPACE_URL/bienvenue/<jeton>` à copier ou à envoyer par WhatsApp ou e-mail.
-5. **Abonnement (facultatif).** Le setter peut vendre une offre d'abonnement (Mensuel
-   Builder, Annuel Starter, Annuel Builder). C'est la base qui fixe montant et commission,
-   d'après la table `tarifs_offres` — **à zéro tant que les prix ne sont pas fournis**.
+   dès qu'un appel est compté). Le premier setter qui prend le lead l'a pour lui. La date
+   réservée n'apparaît pas dans le CRM (voir A-COMPLETER.md).
+4. **Abonnement.** Le setter vend une des trois offres : Mensuel Builder (200 $, 10 % →
+   20 $), Annuel Starter (250 $, 12,5 % → 31,25 $), Annuel Builder (475 $, 15 % → 71,25 $).
+   C'est la base qui impose montant et commission, d'après la table `tarifs_offres`
+   (valeurs par défaut, modifiables).
+5. **Accès.** Après la vente, dans la fiche, **Créer l'accès** : invitation à usage unique
+   (14 jours) avec la formule de l'offre vendue. Lien `ESPACE_URL/bienvenue/<jeton>` à copier
+   ou à envoyer par WhatsApp ou e-mail.
 
 Onglets : Leads du jour, Opt-in, Pipeline, Relances, Archive, Dashboard, Classement,
 Factures, Rapport, Sources, Présence. Les comptes avec `staff.vues` n'ont que les onglets
@@ -58,8 +60,9 @@ listés.
 ## Installer (quand le projet Supabase existera)
 
 1. Projet Supabase de L'Institut Digital → **SQL Editor** → coller
-   `supabase/INSTALLATION.sql` (ou `scripts/installation-a-coller.sql`, qui ajoute les droits
-   admin) → **Run**. Rejouable : testé deux fois de suite, et en une seule transaction
+   `supabase/INSTALLATION.sql` (ou `scripts/installation-a-coller.sql`, le même contenu
+   avec un en-tête) → **Run**. Aucun compte dedans : les admins s'ajoutent ensuite
+   (`scripts/installation-admin.exemple.sql`). Rejouable : testé deux fois de suite, et en une seule transaction
    (`docs/TESTS.md`).
 2. Authentication → Sign In / Providers → désactiver **Allow new users to sign up**.
 3. Renseigner `SUPABASE_URL` et `SUPABASE_ANON` en haut du script d'`index.html` (tant

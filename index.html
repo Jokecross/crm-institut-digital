@@ -1863,19 +1863,20 @@ const STATUTS = [
 ];
 const LIBELLE = Object.fromEntries(STATUTS);
 /* Le prix de chaque offre d'abonnement vendue au téléphone, et le taux de
-   commission qui va avec. [À FOURNIR : prix et taux de L'Institut Digital]
-   La mécanique est en place, les montants sont à zéro tant qu'ils ne sont
-   pas confirmés (voir A-COMPLETER.md). Simple affichage : la base impose
+   commission qui va avec. Mensuel Builder : 200 $, 10 % → 20 $. Annuel
+   Starter : 250 $, 12,5 % → 31,25 $. Annuel Builder : 475 $, 15 % → 71,25 $.
+   Valeurs par défaut, modifiables en base. Simple affichage : la base impose
    elle-même montant et commission (table tarifs_offres), et le CRM relit
    ses valeurs à la connexion. */
 const OFFRES = {
-  monthly:        { prix: 0, taux: 0 },
-  yearly:         { prix: 0, taux: 0 },
-  yearly_builder: { prix: 0, taux: 0 },
+  monthly:        { prix: 200, taux: 0.10 },
+  yearly:         { prix: 250, taux: 0.125 },
+  yearly_builder: { prix: 475, taux: 0.15 },
 };
 
 /* L'accès payé sur la page de vente : paiement unique Whop, qui comprend
-   l'appel de lancement. Le webhook Whop pose paye_at sur le lead. */
+   l'appel de lancement (réservé par l'élève sur la page merci). Le webhook
+   Whop pose paye_at sur le lead. */
 const PRIX_ACCES = '14,99 €';
 const estVente = (statut) => statut in OFFRES;
 
@@ -3420,12 +3421,10 @@ $('factListe').addEventListener('click', (e) => {
    affichage : c'est la base qui fait la correspondance. */
 const FORMULE_DE = { monthly: 'Mensuel Builder', yearly: 'Annuel Starter', yearly_builder: 'Annuel Builder' };
 const PLAN_DE = { monthly: 'mensuel', yearly: 'annuel', yearly_builder: 'annuel_builder' };
-/* L'accès payé 14,99 € sur la page ouvre déjà l'espace membre, formule
-   « acces », avant toute vente d'abonnement. Une vente d'abonnement prend
-   ensuite le dessus (sa formule remplace celle de l'accès). */
-const planDe = (l) => PLAN_DE[l.status] || (l.paye_at ? 'acces' : null);
-const formuleDe = (l) => FORMULE_DE[l.status] || (l.paye_at ? `Accès ${PRIX_ACCES}` : null);
-const aDroitAcces = (l) => estVente(l.status) || !!l.paye_at;
+/* L'accès à l'espace membre suit l'abonnement vendu : trois formules. */
+const planDe = (l) => PLAN_DE[l.status] || null;
+const formuleDe = (l) => FORMULE_DE[l.status] || null;
+const aDroitAcces = (l) => estVente(l.status);
 /* Ce que la base a répondu à la dernière création, par lead : la formule
    du lien (pour savoir s'il suit encore l'offre) et l'élève déjà inscrit. */
 const accesCrees = {};
@@ -3484,9 +3483,7 @@ function blocAcces(l){
       ? `Le dernier lien a expiré ou n'existe plus. Crée un nouvel accès <b>${echap(formule)}</b>.`
       : aRefaire
       ? `L'offre a changé depuis le dernier lien. Crée l'accès <b>${echap(formule)}</b> : l'ancien lien, s'il n'a pas servi, ne marchera plus.`
-      : estVente(l.status)
-      ? `Vente enregistrée en <b>${echap(formule)}</b>. Crée son accès et envoie-lui le lien pendant l'appel.`
-      : `Accès payé (${PRIX_ACCES}). Crée son accès et envoie-lui le lien pendant l'appel de lancement.`}</p>
+      : `Vente enregistrée en <b>${echap(formule)}</b>. Crée son accès et envoie-lui le lien pendant l'appel.`}</p>
     <button type="button" class="acces-btn principal" data-acces-creer>Créer l'accès (formule ${echap(formule)})</button>`;
 }
 

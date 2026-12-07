@@ -61,8 +61,9 @@ do $$ begin
   assert (select count(*) from public.plan_modules where plan_code = 'mensuel') = 8, 'Mensuel Builder = modules 1 à 8';
   assert (select count(*) from public.plan_modules where plan_code = 'annuel') = 14, 'Annuel Starter = modules 1 à 14';
   assert (select count(*) from public.plan_modules where plan_code = 'annuel_builder') = 20, 'Annuel Builder = modules 1 à 20';
-  assert (select count(*) from public.plan_modules where plan_code = 'acces') = 20, 'Accès 14,99 € = modules 1 à 20 (à valider)';
-  assert (select count(*) from public.tarifs_offres where prix = 0 and taux = 0) = 3, 'tarifs à zéro tant qu''ils ne sont pas fournis';
+  assert (select count(*) from public.plans) = 3, 'trois formules seulement';
+  assert (select string_agg(statut || '=' || prix || '/' || taux, ' ' order by statut) from public.tarifs_offres)
+         = 'monthly=200.00/0.1000 yearly=250.00/0.1250 yearly_builder=475.00/0.1500', 'tarifs par défaut 200 / 250 / 475';
   assert (select count(*) from public.workshop_jours) = 7, 'le workshop a 7 jours (le jour 0 n''est pas une ligne)';
   assert (select min(jour) || '-' || max(jour) from public.workshop_jours) = '1-7', 'les jours 1 à 7';
 end $$;
@@ -182,24 +183,16 @@ end $$;
 reset role;
 
 \echo '--- 4. Vente Annuel Builder : tarif et commission posés par la base'
--- Tarifs à zéro par défaut : une vente ne rapporte rien tant qu'ils ne sont
--- pas fournis.
+-- Les tarifs se lisent mais ne se changent pas depuis le CRM.
 select pg_temp.etre('authenticated', :setter);
-update public.leads set status = 'yearly_builder' where email = 'camille@test.local';
 do $$ begin
-  assert (select cash_collecte + commission from public.leads where email = 'camille@test.local') = 0, 'tarif à zéro par défaut';
   begin
     update public.tarifs_offres set prix = 1;
     if found then raise exception 'un setter ne doit pas pouvoir changer les tarifs'; end if;
   exception when insufficient_privilege then null;
   end;
 end $$;
-update public.leads set status = 'nouveau' where email = 'camille@test.local';
 reset role;
--- Des tarifs de test (ceux du modèle d'origine) pour éprouver la mécanique.
-update public.tarifs_offres set prix = 200, taux = 0.10  where statut = 'monthly';
-update public.tarifs_offres set prix = 250, taux = 0.125 where statut = 'yearly';
-update public.tarifs_offres set prix = 475, taux = 0.15  where statut = 'yearly_builder';
 select pg_temp.etre('authenticated', :setter);
 -- Le navigateur envoie un montant farfelu : la base l'ignore.
 update public.leads set status = 'yearly_builder', cash_collecte = 1, commission = 999
@@ -393,7 +386,7 @@ do $$ begin
            where label like 'Lou Test%' ) = 1, 'l''ancien lien non utilisé est supprimé';
 end $$;
 
-\echo '--- 11 bis. Payé sans abonnement : formule « acces » ; non payé : pas d''accès'
+\echo '--- 11 bis. Payé sans abonnement : pas encore d''accès (il vient avec l''abonnement)'
 select pg_temp.etre('anon');
 insert into public.leads (first_name, last_name, email, phone, source)
 values ('Sam', '', 'sam@test.local', '+33611111111', 'institut-digital'),
@@ -408,9 +401,11 @@ update public.leads set setter_id = auth.uid() where email in ('sam@test.local',
 do $$
 declare a json;
 begin
-  a := public.creer_acces_espace((select id from public.leads where email = 'sam@test.local'));
-  assert a->>'plan_code' = 'acces', 'payé sans vente → formule acces';
-  assert a->>'plan_label' = 'Accès 14,99 €', 'libellé de la formule acces';
+  begin
+    perform public.creer_acces_espace((select id from public.leads where email = 'sam@test.local'));
+    raise exception 'payé sans abonnement : pas d''accès';
+  exception when invalid_parameter_value then null;
+  end;
   begin
     perform public.creer_acces_espace((select id from public.leads where email = 'noa@test.local'));
     raise exception 'un opt-in non payé ne doit pas avoir d''accès';

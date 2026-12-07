@@ -35,8 +35,8 @@ laisse tourner pour fouiller ; `PGBIN` et `PORT` se changent si besoin.
      refusé à un compte de l'équipe ; `paiement_confirme` répond `true` ;
    - le setter voit le lead payé libre (origine `tiktok`), le prend (premier appel compté) ;
      le second setter arrive trop tard ;
-   - tarifs à zéro par défaut (une vente ne rapporte rien), non modifiables par un setter ;
-     avec des tarifs de test, vente `yearly_builder` : 475 $ et **71,25 $** imposés par la
+   - trois formules seulement ; tarifs par défaut 200 / 250 / 475, non modifiables par un
+     setter ; vente `yearly_builder` : 475 $ et **71,25 $** imposés par la
      base ; `crm_stats` et `classement_setters` le reflètent ;
    - `creer_acces_espace` : invitation `annuel_builder` (Annuel Builder), même lien si on
      rappelle ; refusée à l'autre setter ;
@@ -52,8 +52,7 @@ laisse tourner pour fouiller ; `PGBIN` et `PORT` se changent si besoin.
    - l'offre passe en `yearly` après l'inscription : la formule de l'élève suit (14
      modules) ; un lien pas encore utilisé est remplacé quand l'offre change (`monthly` →
      `mensuel`, 20 $) ; un paiement sans metadata est rattaché par l'e-mail ;
-   - un lead payé sans abonnement reçoit la formule `acces` ; un opt-in non payé n'a pas
-     d'accès ; un opt-in pris par un setter disparaît chez les autres ;
+   - un lead payé sans abonnement n'a pas encore d'accès, un opt-in non payé non plus ; un opt-in pris par un setter disparaît chez les autres ;
    - `stats_sources` (1 visiteur, 2 vues, 3 formulaires payés, 2 ventes) et `rapport_pages` avec
      une clé de test (mauvaise clé refusée) ; `formules_recalculer()`.
 4. Troisième passage d'INSTALLATION.sql sur la base remplie : formules, élèves, viviers,

@@ -6,9 +6,9 @@ et l'espace membre. Elle s'installe avec un seul fichier : `supabase/INSTALLATIO
 
 Base de départ : la base de nos CRM précédents (template Mexed / Marcuus), **plus** la
 mécanique Whop de nos pages payantes, adaptée à l'accès payé de 14,99 € (section L) : vivier opt-in,
-`paye_at`, registre `whop_paiements`, `whop_paiement_recu`, `paiement_confirme`, et une
-formule `acces`. Les prix des abonnements vivent dans la table `tarifs_offres` (à zéro,
-[À FOURNIR]). Le workshop garde sa mécanique (jour 0 + 7 jours) avec des titres
+`paye_at`, registre `whop_paiements`, `whop_paiement_recu`, `paiement_confirme`. Les trois
+formules sont celles d'ACE / Sirius ; prix et taux vivent dans la table `tarifs_offres`
+(par défaut 200 $ / 10 %, 250 $ / 12,5 %, 475 $ / 15 %, modifiables). Le workshop garde sa mécanique (jour 0 + 7 jours) avec des titres
 d'attente « Jour N [À FOURNIR] ».
 
 ## Ce qui change par rapport au template
@@ -20,8 +20,7 @@ d'attente « Jour N [À FOURNIR] ».
 | `whop_paiements` | **nouveau** : registre des webhooks reçus, lisible par les admins |
 | `whop_paiement_recu(p jsonb)` | **nouveau**, service_role seulement (fonction `whop-webhook`) |
 | `paiement_confirme(p_lead uuid) → boolean` | **nouveau**, anon : pour la page merci |
-| Formule `acces` (« Accès 14,99 € », modules 1 à 20, [À VALIDER]) | **nouvelle** : `creer_acces_espace` la donne à un lead payé sans abonnement |
-| `tarifs_offres` (statut, libelle, prix, taux) | **nouvelle** : `forcer_tarif` y lit prix et taux ; tout à 0 par défaut |
+| `tarifs_offres` (statut, libelle, prix, taux) | **nouvelle** : `forcer_tarif` y lit prix et taux ; 200 / 250 / 475 par défaut, un nouveau passage ne les écrase pas |
 | `leads.last_name` | une chaîne vide envoyée par la page devient `null` |
 | Titres du workshop | « Jour 1 [À FOURNIR] » … « Jour 7 [À FOURNIR] », à remplacer dans le back-office |
 
@@ -62,10 +61,9 @@ base du template.
 
 | Code | Libellé | Modules | Offre vendue dans le CRM |
 |---|---|---|---|
-| `acces` | Accès 14,99 € | 1 à 20 [À VALIDER] | aucune : le lead a payé l'accès sur la page (`paye_at`) |
-| `mensuel` | Mensuel Builder | 1 à 8 | `monthly` (prix et taux dans `tarifs_offres`, [À FOURNIR]) |
-| `annuel` | Annuel Starter | 1 à 14 | `yearly` (idem) |
-| `annuel_builder` | Annuel Builder | 1 à 20 | `yearly_builder` (idem) |
+| `mensuel` | Mensuel Builder | 1 à 8 | `monthly` : 200 $, 10 % → 20 $ |
+| `annuel` | Annuel Starter | 1 à 14 | `yearly` : 250 $, 12,5 % → 31,25 $ |
+| `annuel_builder` | Annuel Builder | 1 à 20 | `yearly_builder` : 475 $, 15 % → 71,25 $ |
 
 Les numéros comptent les modules du programme dans l'ordre de `position`, sans les
 introductions (`is_intro`) ni les bonus (`is_bonus`). Un module inséré est coché tout seul
@@ -77,7 +75,7 @@ dans l'ordre des positions, ou termine par
 select * from public.formules_recalculer();   -- SQL Editor (service_role) seulement
 ```
 
-qui renumérote tout d'un coup (attendu : acces 20, mensuel 8, annuel 14, annuel_builder 20). Les
+qui renumérote tout d'un coup (attendu : mensuel 8, annuel 14, annuel_builder 20). Les
 introductions sont ouvertes à toutes les formules sans ligne dans `plan_modules` ; un bonus
 doit être coché à la main dans les formules qui le contiennent.
 
@@ -97,11 +95,11 @@ doit être coché à la main dans les formules qui le contiennent.
 
 ## L'invitation, de la vente à l'inscription
 
-1. Le lead a payé l'accès (14,99 €, `paye_at` posé par le webhook Whop), ou le sales le
-   passe en `monthly`, `yearly` ou `yearly_builder` dans le CRM.
+1. Le sales passe le lead en `monthly`, `yearly` ou `yearly_builder` dans le CRM (l'accès
+   payé de 14,99 € seul n'ouvre pas l'espace membre : il donne l'appel de lancement).
 2. Le CRM appelle `rpc/creer_acces_espace { p_lead }` → `{ token, plan_code, plan_label,
-   expires_at, deja_inscrit }`. La base choisit la formule d'après l'offre vendue, sinon
-   `acces` pour un lead payé (refus pour un opt-in non payé), crée l'invitation
+   expires_at, deja_inscrit }`. La base choisit la formule d'après l'offre vendue
+   (refus sans vente : « Enregistre d'abord la vente »), crée l'invitation
    (14 jours, usage unique) et l'écrit dans `leads.invite_token`. Si l'offre change avant
    l'inscription, l'ancien lien est supprimé et un nouveau part ; après l'inscription, la
    formule de l'élève suit l'offre.

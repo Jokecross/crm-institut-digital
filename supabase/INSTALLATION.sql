@@ -2,13 +2,14 @@
 -- L'Institut Digital — INSTALLATION COMPLÈTE DE LA BASE
 -- Reprise du template de nos CRM (Mexed, Marcuus) avec espace membre, une seule
 -- équipe (clé `starter`), workshop : jour 0 + 7 jours (titres à fournir), accès payé 14,99 € (Whop).
+-- Trois formules : Mensuel Builder, Annuel Starter, Annuel Builder.
 --
 -- Une seule base pour trois outils :
 --   A. la page de vente   → table leads (le formulaire n'a que le droit d'insérer)
 --   B. le CRM des setters → staff, statuts, commissions, factures, appels
 --   C. l'espace membre    → membres, modules, invitations, workshop jour 0 + 7 jours
 --   K. Règles finales      → chiffres, sources, accès élève
---   L. Accès 14,99 € (Whop) → vivier opt-in, paiement, formule « acces », tarifs
+--   L. Accès 14,99 € (Whop) → vivier opt-in, paiement confirmé
 --
 -- Colle TOUT ce fichier dans Supabase → SQL Editor → Run.
 -- Projet : le projet Supabase de L'Institut Digital (vérifie l'URL avant de lancer).
@@ -4636,8 +4637,10 @@ alter table public.leads add column commission numeric(10,2) not null default 0;
 
 -- Les prix et les taux de commission vivent dans une table : les changer
 -- tient en une ligne (update public.tarifs_offres …), sans toucher au code.
--- [À FOURNIR : prix et taux de L'Institut Digital] À zéro tant qu'ils ne
--- sont pas confirmés ; un nouveau passage de ce fichier ne les écrase pas.
+-- Valeurs par défaut (décision de Martin, 07/12/2026) : Mensuel Builder
+-- 200 $ à 10 % = 20 $, Annuel Starter 250 $ à 12,5 % = 31,25 $, Annuel
+-- Builder 475 $ à 15 % = 71,25 $. Un nouveau passage de ce fichier ne les
+-- écrase pas : une valeur changée dans la table reste.
 create table if not exists public.tarifs_offres (
   statut  text primary key check (statut in ('monthly', 'yearly', 'yearly_builder')),
   libelle text not null,
@@ -4645,9 +4648,9 @@ create table if not exists public.tarifs_offres (
   taux    numeric(6,4)  not null default 0 check (taux >= 0 and taux <= 1)
 );
 insert into public.tarifs_offres (statut, libelle, prix, taux) values
-  ('monthly',        'Mensuel Builder', 0, 0),
-  ('yearly',         'Annuel Starter',  0, 0),
-  ('yearly_builder', 'Annuel Builder',  0, 0)
+  ('monthly',        'Mensuel Builder', 200, 0.10),
+  ('yearly',         'Annuel Starter',  250, 0.125),
+  ('yearly_builder', 'Annuel Builder',  475, 0.15)
 on conflict (statut) do nothing;
 alter table public.tarifs_offres enable row level security;
 drop policy if exists "equipe lit les tarifs" on public.tarifs_offres;
@@ -5838,8 +5841,9 @@ select pg_get_constraintdef(oid) as vivier from pg_constraint where conname = 'l
 --       lancement à passer dans les 10 minutes.
 --    3. La page merci.html?lead=<id> demande paiement_confirme(<id>) pour
 --       afficher « Paiement confirmé ».
---    4. Le setter crée l'accès à l'espace membre depuis la fiche : formule
---       « acces » (l'accès payé), ou celle de l'abonnement s'il en vend un.
+--    4. L'élève réserve son appel de lancement juste après le paiement (page
+--       merci). Le setter passe l'appel ; s'il vend un abonnement, il crée
+--       l'accès à l'espace membre depuis la fiche (formule de l'offre vendue).
 --
 --  Repris de nos bases précédentes (09-optin-whop, 24-paiement-confirme,
 --  29-optin-pour-tous), adapté. Rejouable.
@@ -6066,107 +6070,6 @@ $$;
 
 revoke all on function public.paiement_confirme(uuid) from public;
 grant execute on function public.paiement_confirme(uuid) to anon, authenticated;
-
--- ---------------------------------------------------------------------
--- 7. La formule « acces » : ce que donnent les 14,99 €
--- ---------------------------------------------------------------------
--- [À VALIDER : quels modules l'accès payé ouvre-t-il ?] Posé à 20 (tout le
--- programme), réglable ensuite dans le back-office (onglet Formules) ou
--- par update public.plans set dernier_module = … where code = 'acces'.
-insert into public.plans (code, label, rank, dernier_module) values
-  ('acces', 'Accès 14,99 €', 0, 20)
-on conflict (code) do nothing;
-
--- Les modules déjà en place entrent dans la nouvelle formule (une seule
--- fois : à la création de la formule, elle n'a aucun module).
-insert into public.plan_modules (plan_code, module_id)
-select 'acces', n.id
-  from (select m.id, row_number() over (order by m.position) as numero
-          from public.modules m
-         where m.is_intro is not true and m.is_bonus is not true) n
- where n.numero <= (select dernier_module from public.plans where code = 'acces')
-   and not exists (select 1 from public.plan_modules where plan_code = 'acces')
-on conflict do nothing;
-
--- L'accès à l'espace membre : la formule de l'abonnement vendu, sinon,
--- pour un lead qui a payé ses 14,99 €, la formule « acces ».
-create or replace function public.creer_acces_espace(p_lead uuid)
-returns json
-language plpgsql volatile security definer set search_path = public
-as $$
-declare
-  v_lead  public.leads%rowtype;
-  v_inv   public.invites%rowtype;
-  v_plan  text;
-  v_label text;
-  v_par   uuid;
-begin
-  if not public.is_staff() then
-    raise exception 'Réservé à l''équipe' using errcode = '42501';
-  end if;
-
-  select * into v_lead from public.leads where id = p_lead for update;
-  if not found then
-    raise exception 'Lead introuvable' using errcode = 'P0002';
-  end if;
-  -- Les mêmes droits que la fiche : un administrateur, ou le setter du lead.
-  if not (public.is_admin()
-          or (v_lead.setter_id = auth.uid() and v_lead.equipe = any(public.mes_equipes()))) then
-    raise exception 'Ce lead n''est pas le tien' using errcode = '42501';
-  end if;
-
-  v_plan := coalesce(public.formule_de_l_offre(v_lead.status::text),
-                     case when v_lead.paye_at is not null then 'acces' end);
-  if v_plan is null then
-    raise exception 'Pas d''accès sans paiement : l''accès à 14,99 € n''est pas encore payé, et aucun abonnement n''est enregistré.'
-      using errcode = '22023';
-  end if;
-  if not exists (select 1 from public.plans where code = v_plan) then
-    raise exception 'La formule % n''existe pas dans la base', v_plan using errcode = '22023';
-  end if;
-
-  if v_lead.invite_token is not null then
-    select * into v_inv from public.invites where token = v_lead.invite_token;
-    if found and v_inv.used_at is not null then
-      update public.members
-         set plan_code = v_plan
-       where id = v_inv.used_by and role = 'member' and plan_code is distinct from v_plan;
-      return json_build_object(
-        'token', v_inv.token, 'plan_code', v_plan,
-        'plan_label', (select label from public.plans where code = v_plan),
-        'expires_at', v_inv.expires_at, 'deja_inscrit', true);
-    elsif found and v_inv.plan_code = v_plan and v_inv.expires_at > now() then
-      return json_build_object(
-        'token', v_inv.token, 'plan_code', v_plan,
-        'plan_label', (select label from public.plans where code = v_plan),
-        'expires_at', v_inv.expires_at, 'deja_inscrit', false);
-    elsif found then
-      delete from public.invites where token = v_inv.token and used_at is null;
-    end if;
-  end if;
-
-  v_par   := case when exists (select 1 from public.members where id = auth.uid()) then auth.uid() end;
-  v_label := left(coalesce(nullif(trim(coalesce(v_lead.first_name, '') || ' ' || coalesce(v_lead.last_name, '')), ''),
-                           v_lead.phone, 'Lead')
-                  || case when v_plan = 'acces' then ' · accès payé' else ' · vente CRM' end, 120);
-
-  insert into public.invites (plan_code, label, created_by)
-  values (v_plan, v_label, v_par)
-  returning * into v_inv;
-
-  update public.leads
-     set invite_token = v_inv.token, acces_valide_at = now()
-   where id = p_lead;
-
-  return json_build_object(
-    'token', v_inv.token, 'plan_code', v_plan,
-    'plan_label', (select label from public.plans where code = v_plan),
-    'expires_at', v_inv.expires_at, 'deja_inscrit', false);
-end;
-$$;
-
-revoke all on function public.creer_acces_espace(uuid) from public, anon;
-grant execute on function public.creer_acces_espace(uuid) to authenticated;
 
 notify pgrst, 'reload schema';
 
