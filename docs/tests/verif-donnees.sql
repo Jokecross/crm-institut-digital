@@ -7,4 +7,5 @@ select (select string_agg(code || '=' || n, ' ' order by code) from (select p.co
        (select count(*) from whop_paiements) as paiements,
        (select count(*) from invites) as invitations,
        (select string_agg(jour || ':' || titre || ':' || coalesce(length(prompt), 0), ' ' order by jour) from workshop_jours) as jours,
+       (select count(*) || '/' || count(rdv_at) from leads) as rdv, (select count(*) from dispos) as dispos,
        (select modules_avant_j3 || '/' || jour_deblocage from workshop_reglages) as reglage;

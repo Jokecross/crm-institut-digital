@@ -2063,7 +2063,9 @@ const vuesDeMonEquipe = () => estPartenaire()
   : VUES.filter(([id]) => (!vueReduite() || me.vues.includes(id)) && (
       // Les partenaires, c'est de l'argent qui sort :
       // ça ne regarde que les administrateurs.
-      id === 'partenaires' ? me.role === 'admin'
+      // Partenaires d'acquisition : pas de base derrière chez l'Institut
+      // (stats_canaux / ventes_canal n'existent pas) : onglet masqué.
+      id === 'partenaires' ? false
       // La présence ne regarde que les administrateurs : rien chez le setter.
       : id === 'presence' ? me.role === 'admin'
       // Le rapport compte le travail de chacun : administrateurs seulement.

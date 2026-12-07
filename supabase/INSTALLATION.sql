@@ -6079,3 +6079,439 @@ notify pgrst, 'reload schema';
 select pg_get_constraintdef(oid) as vivier_avec_optin from pg_constraint where conname = 'leads_vivier_check';
 select statut, libelle, prix, taux from public.tarifs_offres order by prix, statut;
 select public.paiement_confirme('00000000-0000-0000-0000-000000000000') as test_doit_etre_false;
+
+
+-- =====================================================================
+--  M. La réservation de l'appel de lancement (après le paiement)
+--
+--  Le parcours : la personne paie 14,99 € sur la page, arrive sur la page
+--  merci et y réserve son appel sur NOTRE calendrier. Les créneaux sont
+--  ceux où au moins un setter actif de l'équipe est disponible (onglet
+--  Dispos du CRM). À la réservation, l'appel va au setter libre à cette
+--  heure-là ; s'ils sont plusieurs, à celui qui a le moins d'appels ce
+--  jour-là (heure de Paris), puis cette semaine, puis à venir. Le lead,
+--  déjà dans le CRM, reçoit le setter et l'heure de l'appel.
+--
+--  Le public ne lit rien et n'écrit rien en direct : il passe par trois
+--  fonctions (calendrier, réserver, état), qui ne renvoient que des
+--  heures et le prénom du setter. On ne réserve qu'avec un lead PAYÉ,
+--  désigné par son identifiant aléatoire (celui de la page merci).
+--
+--  Repris du CRM Sirius (dispos + réservation d'équipe), adapté :
+--  le lead existe déjà, on ne le crée pas.
+--  Rejouable.
+-- =====================================================================
+
+-- ---------------------------------------------------------------------
+-- 1. Les réglages du CRM : limite des dispos et règles de réservation
+-- ---------------------------------------------------------------------
+create table if not exists public.crm_reglages (
+  id                  int primary key default 1 check (id = 1),
+  dispos_jour_limite  int  not null default 7 check (dispos_jour_limite between 1 and 7),
+  dispos_heure_limite time not null default '20:00'
+);
+insert into public.crm_reglages (id) values (1) on conflict (id) do nothing;
+
+alter table public.crm_reglages
+  add column if not exists rdv_duree_min     int not null default 30,
+  add column if not exists rdv_delai_min     int not null default 60,
+  add column if not exists rdv_horizon_jours int not null default 14;
+
+alter table public.crm_reglages drop constraint if exists crm_reglages_rdv_check;
+alter table public.crm_reglages add constraint crm_reglages_rdv_check check (
+  rdv_duree_min between 10 and 180
+  and rdv_delai_min between 0 and 2880
+  and rdv_horizon_jours between 1 and 60
+);
+
+comment on column public.crm_reglages.rdv_duree_min is 'Durée d''un appel de lancement, en minutes. Les créneaux sont découpés à ce pas.';
+comment on column public.crm_reglages.rdv_delai_min is 'Préavis : on ne peut pas réserver un créneau qui commence dans moins de N minutes.';
+comment on column public.crm_reglages.rdv_horizon_jours is 'On ne voit les créneaux que sur les N prochains jours.';
+
+alter table public.crm_reglages enable row level security;
+
+drop policy if exists "equipe lit les reglages" on public.crm_reglages;
+create policy "equipe lit les reglages"
+  on public.crm_reglages for select to authenticated
+  using (public.is_staff());
+
+drop policy if exists "admin modifie les reglages" on public.crm_reglages;
+create policy "admin modifie les reglages"
+  on public.crm_reglages for update to authenticated
+  using (public.is_admin()) with check (public.is_admin());
+
+-- La limite d'une semaine (son lundi), à l'heure du fuseau donné.
+-- Dimanche 20 h par défaut : la veille du lundi, à 20 h.
+create or replace function public.limite_dispos(p_semaine date, p_fuseau text)
+returns timestamptz
+language sql stable set search_path = public
+as $$
+  select ((p_semaine - 8 + r.dispos_jour_limite)::timestamp + r.dispos_heure_limite)
+           at time zone public.fuseau_valide(p_fuseau)
+  from public.crm_reglages r where r.id = 1;
+$$;
+
+-- ---------------------------------------------------------------------
+-- 2. Les dispos des setters
+-- ---------------------------------------------------------------------
+create table if not exists public.dispos (
+  id          bigserial primary key,
+  setter_id   uuid not null references public.staff(user_id) on delete cascade,
+  semaine     date not null,                 -- le lundi de la semaine
+  jour        date not null,                 -- le jour, à l'heure du setter
+  debut       time not null,
+  fin         time not null,
+  fuseau      text not null default 'Europe/Paris',
+  debut_at    timestamptz not null,          -- le même créneau, en heure absolue
+  fin_at      timestamptz not null,
+  tardif      boolean not null default false, -- touché après la limite
+  ancien      jsonb,                          -- ce qui était prévu avant le changement tardif
+  supprime_at timestamptz,                    -- retiré après la limite : gardé, barré
+  created_at  timestamptz not null default now(),
+  modifie_at  timestamptz not null default now(),
+  check (fin > debut)
+);
+create index if not exists dispos_semaine_idx on public.dispos (semaine, setter_id);
+create index if not exists dispos_actives_idx on public.dispos (setter_id, fin_at)
+  where supprime_at is null;
+
+create table if not exists public.dispos_absences (
+  setter_id  uuid not null references public.staff(user_id) on delete cascade,
+  semaine    date not null,
+  tardif     boolean not null default false,
+  created_at timestamptz not null default now(),
+  primary key (setter_id, semaine)
+);
+
+alter table public.dispos          enable row level security;
+alter table public.dispos_absences enable row level security;
+
+drop policy if exists "dispos lues par leur setter ou un admin" on public.dispos;
+create policy "dispos lues par leur setter ou un admin"
+  on public.dispos for select to authenticated
+  using (setter_id = auth.uid() or public.is_admin());
+
+drop policy if exists "absences lues par leur setter ou un admin" on public.dispos_absences;
+create policy "absences lues par leur setter ou un admin"
+  on public.dispos_absences for select to authenticated
+  using (setter_id = auth.uid() or public.is_admin());
+
+revoke insert, update, delete on public.dispos, public.dispos_absences from anon, authenticated;
+revoke select on public.dispos, public.dispos_absences, public.crm_reglages from anon;
+
+-- Ajouter un créneau (p_id null) ou en modifier un.
+create or replace function public.enregistrer_dispo(
+  p_id bigint, p_jour date, p_debut time, p_fin time, p_fuseau text
+)
+returns bigint
+language plpgsql volatile security definer set search_path = public
+as $$
+declare
+  tz       text := public.fuseau_valide(p_fuseau);
+  sem      date := date_trunc('week', p_jour)::date;
+  auj      date := (now() at time zone tz)::date;
+  en_retard boolean;
+  ligne    public.dispos;
+  nouvel   bigint;
+begin
+  if not public.is_staff() then raise exception 'Réservé à l''équipe'; end if;
+  if p_fin <= p_debut then raise exception 'La fin doit venir après le début'; end if;
+  if p_jour < auj then raise exception 'Ce jour est déjà passé'; end if;
+  if sem > date_trunc('week', auj)::date + 21 then
+    raise exception 'On remplit au plus trois semaines à l''avance';
+  end if;
+  if exists (select 1 from dispos d
+              where d.setter_id = auth.uid() and d.jour = p_jour and d.supprime_at is null
+                and d.id is distinct from p_id
+                and d.debut < p_fin and p_debut < d.fin) then
+    raise exception 'Ce créneau chevauche un autre créneau du même jour';
+  end if;
+
+  en_retard := now() > public.limite_dispos(sem, tz);
+
+  if p_id is null then
+    insert into dispos (setter_id, semaine, jour, debut, fin, fuseau, debut_at, fin_at, tardif)
+    values (auth.uid(), sem, p_jour, p_debut, p_fin, tz,
+            (p_jour + p_debut) at time zone tz, (p_jour + p_fin) at time zone tz, en_retard)
+    returning id into nouvel;
+    delete from dispos_absences where setter_id = auth.uid() and semaine = sem;
+    return nouvel;
+  end if;
+
+  select * into ligne from dispos
+   where id = p_id and setter_id = auth.uid() and supprime_at is null
+   for update;
+  if not found then raise exception 'Créneau introuvable'; end if;
+  if ligne.jour < auj then raise exception 'Ce jour est déjà passé'; end if;
+
+  update dispos set
+    semaine    = sem,
+    jour       = p_jour,
+    debut      = p_debut,
+    fin        = p_fin,
+    fuseau     = tz,
+    debut_at   = (p_jour + p_debut) at time zone tz,
+    fin_at     = (p_jour + p_fin) at time zone tz,
+    tardif     = ligne.tardif or en_retard,
+    ancien     = case when en_retard and not ligne.tardif and ligne.ancien is null
+                      then jsonb_build_object('jour', ligne.jour, 'debut', ligne.debut, 'fin', ligne.fin,
+                                              'debut_at', ligne.debut_at, 'fin_at', ligne.fin_at)
+                      else ligne.ancien end,
+    modifie_at = now()
+  where id = p_id;
+  return p_id;
+end;
+$$;
+
+-- Retirer un créneau. Avant la limite, il disparaît ; après, il reste
+-- barré pour que l'administrateur voie le changement.
+create or replace function public.supprimer_dispo(p_id bigint)
+returns void
+language plpgsql volatile security definer set search_path = public
+as $$
+declare ligne public.dispos;
+begin
+  select * into ligne from dispos
+   where id = p_id and setter_id = auth.uid() and supprime_at is null
+   for update;
+  if not found then raise exception 'Créneau introuvable'; end if;
+  if ligne.jour < (now() at time zone ligne.fuseau)::date then
+    raise exception 'Ce jour est déjà passé';
+  end if;
+  if now() > public.limite_dispos(ligne.semaine, ligne.fuseau) then
+    update dispos set supprime_at = now(), tardif = true, modifie_at = now() where id = p_id;
+  else
+    delete from dispos where id = p_id;
+  end if;
+end;
+$$;
+
+-- « Pas disponible cette semaine ».
+create or replace function public.declarer_absence(p_semaine date, p_absent boolean, p_fuseau text)
+returns void
+language plpgsql volatile security definer set search_path = public
+as $$
+declare sem date := date_trunc('week', p_semaine)::date;
+begin
+  if not public.is_staff() then raise exception 'Réservé à l''équipe'; end if;
+  if p_absent then
+    insert into dispos_absences (setter_id, semaine, tardif)
+    values (auth.uid(), sem, now() > public.limite_dispos(sem, p_fuseau))
+    on conflict (setter_id, semaine) do nothing;
+  else
+    delete from dispos_absences where setter_id = auth.uid() and semaine = sem;
+  end if;
+end;
+$$;
+
+revoke all on function public.enregistrer_dispo(bigint, date, time, time, text) from public, anon;
+revoke all on function public.supprimer_dispo(bigint)                         from public, anon;
+revoke all on function public.declarer_absence(date, boolean, text)           from public, anon;
+grant execute on function public.enregistrer_dispo(bigint, date, time, time, text) to authenticated;
+grant execute on function public.supprimer_dispo(bigint)                         to authenticated;
+grant execute on function public.declarer_absence(date, boolean, text)           to authenticated;
+
+-- ---------------------------------------------------------------------
+-- 3. Le rendez-vous, sur le lead
+-- ---------------------------------------------------------------------
+alter table public.leads
+  add column if not exists rdv_at         timestamptz,   -- début de l'appel réservé
+  add column if not exists rdv_fin_at     timestamptz,
+  add column if not exists rdv_reserve_at timestamptz,   -- quand la personne a réservé
+  add column if not exists rdv_annule_at  timestamptz;   -- annulé depuis le CRM : le créneau se libère
+
+comment on column public.leads.rdv_at is
+  'Appel de lancement réservé par le lead sur la page merci, après son paiement.';
+
+-- Deux rendez-vous actifs au même moment chez le même setter : impossible.
+create unique index if not exists leads_rdv_unique on public.leads (setter_id, rdv_at)
+  where rdv_at is not null and rdv_annule_at is null;
+create index if not exists leads_rdv_idx on public.leads (equipe, rdv_at)
+  where rdv_at is not null;
+
+-- La page ne peut rien poser de tout ça à l'inscription.
+create or replace function public.lead_public_en_optin()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if current_user = 'anon' then
+    new.vivier := 'optin';
+    new.rdv_at := null; new.rdv_fin_at := null;
+    new.rdv_reserve_at := null; new.rdv_annule_at := null;
+  end if;
+  new.last_name := nullif(trim(new.last_name), '');
+  return new;
+end;
+$$;
+revoke execute on function public.lead_public_en_optin() from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------
+-- 4. Les créneaux libres
+-- ---------------------------------------------------------------------
+-- Ceux d'un setter : ses dispos à venir, découpées au pas d'un appel,
+-- moins ce qui est réservé, le préavis et l'horizon. Interne.
+create or replace function public.rdv_creneaux_setter(p_setter uuid)
+returns table (debut timestamptz, fin timestamptz)
+language sql stable security definer set search_path = public
+as $$
+  with r as (
+    select make_interval(mins => rdv_duree_min)     as duree,
+           make_interval(mins => rdv_delai_min)     as delai,
+           make_interval(days => rdv_horizon_jours) as horizon
+    from public.crm_reglages where id = 1
+  ),
+  plages as (
+    select d.debut_at, d.fin_at
+    from public.dispos d, r
+    where d.setter_id = p_setter
+      and d.supprime_at is null
+      and d.fin_at > now()
+      and d.debut_at < now() + r.horizon
+  ),
+  pas as (
+    select g as debut, g + r.duree as fin
+    from plages p, r, generate_series(p.debut_at, p.fin_at - r.duree, r.duree) g
+  )
+  select distinct pas.debut, pas.fin
+  from pas, r
+  where pas.debut >= now() + r.delai
+    and pas.debut <  now() + r.horizon
+    and not exists (
+      select 1 from public.leads l
+      where l.setter_id = p_setter
+        and l.rdv_at is not null and l.rdv_annule_at is null
+        and l.rdv_at < pas.fin
+        and coalesce(l.rdv_fin_at, l.rdv_at + r.duree) > pas.debut)
+  order by 1;
+$$;
+revoke all on function public.rdv_creneaux_setter(uuid) from public, anon, authenticated;
+
+-- Les setters qui prennent les appels : actifs, rôle setter (pas les admins).
+create or replace function public.rdv_setters_equipe()
+returns setof public.staff
+language sql stable security definer set search_path = public
+as $$
+  select s.* from public.staff s
+  where s.actif
+    and s.role = 'setter'
+    and 'starter' = any(coalesce(s.equipes, array[s.equipe]));
+$$;
+revoke all on function public.rdv_setters_equipe() from public, anon, authenticated;
+
+-- ---------------------------------------------------------------------
+-- 5. Ce que voit la page merci
+-- ---------------------------------------------------------------------
+-- Le calendrier : la durée d'un appel et les créneaux où au moins un
+-- setter est libre. Aucun nom.
+create or replace function public.rdv_calendrier()
+returns jsonb
+language sql stable security definer set search_path = public
+as $$
+  select jsonb_build_object(
+    'duree',    (select rdv_duree_min from public.crm_reglages where id = 1),
+    'creneaux', coalesce((
+      select jsonb_agg(d order by d) from (
+        select distinct c.debut as d
+        from public.rdv_setters_equipe() e,
+             lateral public.rdv_creneaux_setter(e.user_id) c
+      ) x), '[]'::jsonb)
+  );
+$$;
+
+-- L'état d'un lead : payé ? un appel déjà réservé ? avec qui ?
+create or replace function public.rdv_etat(p_lead uuid)
+returns jsonb
+language sql stable security definer set search_path = public
+as $$
+  select jsonb_build_object(
+    'paye',   l.paye_at is not null,
+    'rdv_at', case when l.rdv_annule_at is null then l.rdv_at end,
+    'duree',  (select rdv_duree_min from public.crm_reglages where id = 1),
+    'prenom', case when l.rdv_at is not null and l.rdv_annule_at is null
+                   then (select s.first_name from public.staff s where s.user_id = l.setter_id) end
+  )
+  from public.leads l where l.id = p_lead;
+$$;
+
+-- ---------------------------------------------------------------------
+-- 6. Réserver
+-- ---------------------------------------------------------------------
+create or replace function public.rdv_reserver(p_lead uuid, p_debut timestamptz)
+returns jsonb
+language plpgsql volatile security definer set search_path = public
+as $$
+declare
+  v_lead public.leads%rowtype;
+  r      public.crm_reglages;
+  qui    uuid;
+  jour0  timestamptz := date_trunc('day', p_debut at time zone 'Europe/Paris') at time zone 'Europe/Paris';
+  sem0   timestamptz := date_trunc('week', p_debut at time zone 'Europe/Paris') at time zone 'Europe/Paris';
+begin
+  -- Une réservation à la fois pour toute l'équipe : la vérification du
+  -- créneau, le choix du setter et l'écriture ne se croisent jamais.
+  perform pg_advisory_xact_lock(hashtext('rdv:institut'));
+
+  select * into v_lead from public.leads where id = p_lead for update;
+  if not found then
+    raise exception 'Réservation introuvable. Reviens depuis le lien reçu après ton paiement.' using errcode = 'P0002';
+  end if;
+  if v_lead.paye_at is null then
+    raise exception 'Ton paiement est encore en cours de validation. Réessaie dans une minute.' using errcode = 'P0001';
+  end if;
+  if v_lead.rdv_at is not null and v_lead.rdv_annule_at is null and v_lead.rdv_at > now() then
+    raise exception 'Ton appel est déjà réservé. On t''appelle à l''heure prévue.' using errcode = 'P0001';
+  end if;
+
+  -- Le setter qui suit déjà le lead garde la main s'il est libre ; sinon,
+  -- le moins chargé ce jour-là, puis cette semaine, puis à venir.
+  select e.user_id into qui
+  from public.rdv_setters_equipe() e
+  where exists (select 1 from public.rdv_creneaux_setter(e.user_id) c where c.debut = p_debut)
+  order by
+    (e.user_id = v_lead.setter_id) desc nulls last,
+    (select count(*) from public.leads l
+      where l.setter_id = e.user_id and l.rdv_annule_at is null
+        and l.rdv_at >= jour0 and l.rdv_at < jour0 + interval '1 day'),
+    (select count(*) from public.leads l
+      where l.setter_id = e.user_id and l.rdv_annule_at is null
+        and l.rdv_at >= sem0 and l.rdv_at < sem0 + interval '7 days'),
+    (select count(*) from public.leads l
+      where l.setter_id = e.user_id and l.rdv_annule_at is null and l.rdv_at > now()),
+    random()
+  limit 1;
+
+  if qui is null then
+    raise exception 'Ce créneau vient d''être pris. Choisis-en un autre.' using errcode = 'P0001';
+  end if;
+
+  select * into r from public.crm_reglages where id = 1;
+
+  update public.leads set
+    setter_id      = qui,
+    rdv_at         = p_debut,
+    rdv_fin_at     = p_debut + make_interval(mins => r.rdv_duree_min),
+    rdv_reserve_at = now(),
+    rdv_annule_at  = null
+  where id = p_lead;
+
+  return jsonb_build_object('ok', true,
+    'prenom', (select first_name from public.staff where user_id = qui),
+    'debut', p_debut, 'duree', r.rdv_duree_min);
+end;
+$$;
+
+revoke all on function public.rdv_calendrier()                  from public;
+revoke all on function public.rdv_etat(uuid)                    from public;
+revoke all on function public.rdv_reserver(uuid, timestamptz)   from public;
+grant execute on function public.rdv_calendrier()                to anon, authenticated;
+grant execute on function public.rdv_etat(uuid)                  to anon, authenticated;
+grant execute on function public.rdv_reserver(uuid, timestamptz) to anon, authenticated;
+
+notify pgrst, 'reload schema';
+
+-- Vérification : les setters qui prennent les appels et leurs créneaux libres.
+select e.first_name, (select count(*) from public.rdv_creneaux_setter(e.user_id)) as creneaux_libres
+from public.rdv_setters_equipe() e
+order by e.first_name;

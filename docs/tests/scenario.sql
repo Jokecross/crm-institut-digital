@@ -456,4 +456,69 @@ do $$ begin
   assert (select count(*) from public.plan_modules where plan_code = 'annuel') = 14, 'Annuel Starter recalculé';
 end $$;
 
+\echo '--- 14. Réservation de l''appel de lancement (page merci)'
+\set lead2 '''22222222-0000-4000-a000-0000000000c2'''
+\set lead3 '''33333333-0000-4000-a000-0000000000c3'''
+\set lead4 '''44444444-0000-4000-a000-0000000000c4'''
+-- Demain, 10 h - 12 h pour le premier setter, 10 h - 11 h pour le second (heure de Paris).
+select pg_temp.etre('authenticated', :setter);
+select public.enregistrer_dispo(null, :auj + 1, '10:00', '12:00', 'Europe/Paris') is not null as dispo_setter1;
+reset role;
+select pg_temp.etre('authenticated', :setter2);
+select public.enregistrer_dispo(null, :auj + 1, '10:00', '11:00', 'Europe/Paris') is not null as dispo_setter2;
+reset role;
+select pg_temp.etre('anon');
+insert into public.leads (id, first_name, last_name, email, phone, source, rdv_at)
+values (:lead2, 'Rémi', '', 'remi@test.local', '+33611111112', 'institut-digital', now() + interval '2 days'),
+       (:lead3, 'Inès', '', 'ines@test.local', '+33611111113', 'institut-digital', null),
+       (:lead4, 'Tom',  '', 'tom@test.local',  '+33611111114', 'institut-digital', null);
+do $$
+declare c jsonb := public.rdv_calendrier();
+        dix timestamptz := (((now() at time zone 'Europe/Paris')::date + 1) + time '10:00') at time zone 'Europe/Paris';
+begin
+  assert (c ->> 'duree')::int = 30, 'appel de 30 min par défaut';
+  assert jsonb_array_length(c -> 'creneaux') = 4, 'quatre créneaux : 10 h, 10 h 30, 11 h, 11 h 30';
+  begin
+    perform public.rdv_reserver('22222222-0000-4000-a000-0000000000c2', dix);
+    raise exception 'pas payé : pas de réservation';
+  exception when raise_exception then
+    if sqlerrm like 'pas payé%' then raise; end if;
+  end;
+  assert (public.rdv_etat('22222222-0000-4000-a000-0000000000c2') ->> 'paye')::boolean = false, 'pas encore payé';
+end $$;
+reset role;
+do $$ begin
+  assert (select rdv_at is null from public.leads where email = 'remi@test.local'), 'la page ne pose jamais rdv_at';
+end $$;
+select public.whop_paiement_recu(jsonb_build_object('id', 'pay_rdv_' || n, 'status', 'paid', 'metadata', jsonb_build_object('lead_id', l)))
+from (values (2, :lead2::text), (3, :lead3::text), (4, :lead4::text)) v(n, l);
+select pg_temp.etre('anon');
+do $$
+declare dix timestamptz := (((now() at time zone 'Europe/Paris')::date + 1) + time '10:00') at time zone 'Europe/Paris';
+        a jsonb; b jsonb; c jsonb;
+begin
+  a := public.rdv_reserver('22222222-0000-4000-a000-0000000000c2', dix);
+  assert (a ->> 'ok')::boolean, 'Rémi réserve 10 h';
+  begin
+    perform public.rdv_reserver('22222222-0000-4000-a000-0000000000c2', dix + interval '30 minutes');
+    raise exception 'deux appels pour Rémi';
+  exception when raise_exception then
+    if sqlerrm = 'deux appels pour Rémi' then raise; end if;
+  end;
+  b := public.rdv_reserver('33333333-0000-4000-a000-0000000000c3', dix);
+  assert (b ->> 'prenom') <> (a ->> 'prenom'), '10 h chez l''autre setter pour Inès';
+  begin
+    perform public.rdv_reserver('44444444-0000-4000-a000-0000000000c4', dix);
+    raise exception 'trois appels à 10 h pour deux setters';
+  exception when raise_exception then
+    if sqlerrm like 'trois appels%' then raise; end if;
+  end;
+  c := public.rdv_calendrier();
+  assert jsonb_array_length(c -> 'creneaux') = 3, 'plus que 10 h 30, 11 h, 11 h 30';
+  assert (public.rdv_etat('33333333-0000-4000-a000-0000000000c3') ->> 'prenom') = (b ->> 'prenom'), 'la page merci retrouve le setter';
+end $$;
+reset role;
+select first_name, (rdv_at at time zone 'Europe/Paris')::time as heure, (select first_name from public.staff where user_id = l.setter_id) as setter
+from public.leads l where rdv_at is not null order by rdv_at, first_name;
+
 \echo 'SCÉNARIO OK'
