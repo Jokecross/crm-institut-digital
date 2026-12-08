@@ -3003,9 +3003,9 @@ create table if not exists public.workshop_reglages (
   modules_avant_j3    int  not null default 1,   -- combien de modules avant le jour 3
   jour_deblocage      int  not null default 3,   -- le jour qui ouvre tout le reste
   fuseau              text not null default 'Europe/Paris',
-  bandeau_actif       boolean not null default true,
-  bandeau_texte       text not null default 'Nouveau : le workshop en 10 jours est disponible.',
-  bandeau_lien_texte  text not null default 'Voir les 10 jours',
+  bandeau_actif       boolean not null default false,
+  bandeau_texte       text not null default 'Nouveau : le parcours en 7 jours est disponible.',
+  bandeau_lien_texte  text not null default 'Voir les 7 jours',
   updated_at          timestamptz not null default now()
 );
 
@@ -4613,9 +4613,9 @@ select (select count(*) from public.presence)    as presences,
 --  Mêmes offres et mêmes commissions que la base dont ce CRM est repris.
 --
 --                     Cash    Setter   Commission du setter
---    Mensuel Builder  200 $   10 %     20,00 $
---    Annuel Starter   250 $   12,5 %   31,25 $
---    Annuel Builder   475 $   15 %     71,25 $
+--    Mensuel Builder  200 $   9 %      18,00 $
+--    Annuel Starter   250 $   12 %     30,00 $
+--    Annuel Builder   475 $   14 %     66,50 $
 --
 --  Statuts : monthly = Mensuel Builder, yearly = Annuel Starter,
 --  yearly_builder = Annuel Builder.
@@ -4637,9 +4637,9 @@ alter table public.leads add column commission numeric(10,2) not null default 0;
 
 -- Les prix et les taux de commission vivent dans une table : les changer
 -- tient en une ligne (update public.tarifs_offres …), sans toucher au code.
--- Valeurs par défaut (décision de Martin, 07/12/2026) : Mensuel Builder
--- 200 $ à 10 % = 20 $, Annuel Starter 250 $ à 12,5 % = 31,25 $, Annuel
--- Builder 475 $ à 15 % = 71,25 $. Un nouveau passage de ce fichier ne les
+-- Valeurs par défaut (taux décidés par Martin le 08/12/2026) : Mensuel
+-- Builder 200 $ à 9 % = 18 $, Annuel Starter 250 $ à 12 % = 30 $, Annuel
+-- Builder 475 $ à 14 % = 66,50 $. Un nouveau passage de ce fichier ne les
 -- écrase pas : une valeur changée dans la table reste.
 create table if not exists public.tarifs_offres (
   statut  text primary key check (statut in ('monthly', 'yearly', 'yearly_builder')),
@@ -4648,9 +4648,9 @@ create table if not exists public.tarifs_offres (
   taux    numeric(6,4)  not null default 0 check (taux >= 0 and taux <= 1)
 );
 insert into public.tarifs_offres (statut, libelle, prix, taux) values
-  ('monthly',        'Mensuel Builder', 200, 0.10),
-  ('yearly',         'Annuel Starter',  250, 0.125),
-  ('yearly_builder', 'Annuel Builder',  475, 0.15)
+  ('monthly',        'Mensuel Builder', 200, 0.09),
+  ('yearly',         'Annuel Starter',  250, 0.12),
+  ('yearly_builder', 'Annuel Builder',  475, 0.14)
 on conflict (statut) do nothing;
 alter table public.tarifs_offres enable row level security;
 drop policy if exists "equipe lit les tarifs" on public.tarifs_offres;
@@ -4723,9 +4723,9 @@ create policy "facture deposee" on public.invoices
 -- Les chiffres (crm_stats) et le rapport, dans leur version finale : section K.
 
 -- Vérification : la grille.
-select 'Mensuel Builder' as offre, 200 as cash, round(200 * 0.10, 2) as setter
-union all select 'Annuel Starter', 250, round(250 * 0.125, 2)
-union all select 'Annuel Builder', 475, round(475 * 0.15, 2);
+select 'Mensuel Builder' as offre, 200 as cash, round(200 * 0.09, 2) as setter
+union all select 'Annuel Starter', 250, round(250 * 0.12, 2)
+union all select 'Annuel Builder', 475, round(475 * 0.14, 2);
 
 
 

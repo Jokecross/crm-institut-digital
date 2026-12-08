@@ -45,8 +45,8 @@ A-COMPLETER.md                   ce qu'il reste à fournir ou à décider
 3. **Appel de lancement.** La fiche affiche « Appel de lancement à passer » (puis « passé »
    dès qu'un appel est compté). Le premier setter qui prend le lead l'a pour lui. La date
    réservée n'apparaît pas dans le CRM (voir A-COMPLETER.md).
-4. **Abonnement.** Le setter vend une des trois offres : Mensuel Builder (200 $, 10 % →
-   20 $), Annuel Starter (250 $, 12,5 % → 31,25 $), Annuel Builder (475 $, 15 % → 71,25 $).
+4. **Abonnement.** Le setter vend une des trois offres : Mensuel Builder (200 $, 9 % →
+   18 $), Annuel Starter (250 $, 12 % → 30 $), Annuel Builder (475 $, 14 % → 66,50 $).
    C'est la base qui impose montant et commission, d'après la table `tarifs_offres`
    (valeurs par défaut, modifiables).
 5. **Accès.** Après la vente, dans la fiche, **Créer l'accès** : invitation à usage unique

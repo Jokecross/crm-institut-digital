@@ -25,11 +25,11 @@
 - [ ] Les remboursements Whop ne sont pas suivis par le CRM (le lead reste « payé »).
 
 ## L'offre
-- [x] Prix et commissions des abonnements (décision du 07/12) : ceux d'ACE, Mensuel Builder
-      200 $ / 10 % = 20 $, Annuel Starter 250 $ / 12,5 % = 31,25 $, Annuel Builder 475 $ /
-      15 % = 71,25 $ (table `tarifs_offres`). Pour en changer, dans le SQL Editor :
+- [x] Prix et commissions des abonnements : prix d'ACE (07/12), taux de Martin (08/12) :
+      Mensuel Builder 200 $ / 9 % = 18 $, Annuel Starter 250 $ / 12 % = 30 $, Annuel Builder
+      475 $ / 14 % = 66,50 $ (table `tarifs_offres`). Pour en changer, dans le SQL Editor :
       ```sql
-      update public.tarifs_offres set prix = 200, taux = 0.10 where statut = 'monthly';
+      update public.tarifs_offres set prix = 200, taux = 0.09 where statut = 'monthly';
       update public.leads set cash_collecte = cash_collecte where status::text in ('monthly','yearly','yearly_builder');
       ```
       Le CRM relit ces valeurs à la connexion. Si les noms des offres changent, les libellés

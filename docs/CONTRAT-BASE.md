@@ -8,7 +8,7 @@ Base de départ : la base de nos CRM précédents (template Mexed / Marcuus), **
 mécanique Whop de nos pages payantes, adaptée à l'accès payé de 15 € (section L) : vivier opt-in,
 `paye_at`, registre `whop_paiements`, `whop_paiement_recu`, `paiement_confirme`. Les trois
 formules sont celles d'ACE / Sirius ; prix et taux vivent dans la table `tarifs_offres`
-(par défaut 200 $ / 10 %, 250 $ / 12,5 %, 475 $ / 15 %, modifiables). Le workshop garde sa mécanique (jour 0 + 7 jours) avec des titres
+(par défaut 200 $ / 9 %, 250 $ / 12 %, 475 $ / 14 %, modifiables). Le workshop garde sa mécanique (jour 0 + 7 jours) avec des titres
 d'attente « Jour N [À FOURNIR] ».
 
 ## Ce qui change par rapport au template
@@ -61,9 +61,9 @@ base du template.
 
 | Code | Libellé | Modules | Offre vendue dans le CRM |
 |---|---|---|---|
-| `mensuel` | Mensuel Builder | 1 à 8 | `monthly` : 200 $, 10 % → 20 $ |
-| `annuel` | Annuel Starter | 1 à 14 | `yearly` : 250 $, 12,5 % → 31,25 $ |
-| `annuel_builder` | Annuel Builder | 1 à 20 | `yearly_builder` : 475 $, 15 % → 71,25 $ |
+| `mensuel` | Mensuel Builder | intro + 1 à 4 | `monthly` : 200 $, 9 % → 18 $ |
+| `annuel` | Annuel Starter | intro + 1 à 7 | `yearly` : 250 $, 12 % → 30 $ |
+| `annuel_builder` | Annuel Builder | intro + 1 à 7 + bonus | `yearly_builder` : 475 $, 14 % → 66,50 $ |
 
 Les numéros comptent les modules du programme dans l'ordre de `position`, sans les
 introductions (`is_intro`) ni les bonus (`is_bonus`). Un module inséré est coché tout seul

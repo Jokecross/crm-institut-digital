@@ -63,7 +63,7 @@ do $$ begin
   assert (select count(*) from public.plan_modules where plan_code = 'annuel_builder') = 20, 'Annuel Builder = modules 1 à 20';
   assert (select count(*) from public.plans) = 3, 'trois formules seulement';
   assert (select string_agg(statut || '=' || prix || '/' || taux, ' ' order by statut) from public.tarifs_offres)
-         = 'monthly=200.00/0.1000 yearly=250.00/0.1250 yearly_builder=475.00/0.1500', 'tarifs par défaut 200 / 250 / 475';
+         = 'monthly=200.00/0.0900 yearly=250.00/0.1200 yearly_builder=475.00/0.1400', 'tarifs par défaut 200 / 250 / 475';
   assert (select count(*) from public.workshop_jours) = 7, 'le workshop a 7 jours (le jour 0 n''est pas une ligne)';
   assert (select min(jour) || '-' || max(jour) from public.workshop_jours) = '1-7', 'les jours 1 à 7';
 end $$;
@@ -201,7 +201,7 @@ select first_name, status, cash_collecte, commission, closed_at is not null as v
   from public.leads where email = 'camille@test.local';
 do $$ begin
   assert (select cash_collecte from public.leads where email = 'camille@test.local') = 475, 'Annuel Builder = 475 $';
-  assert (select commission from public.leads where email = 'camille@test.local') = 71.25, 'commission 15 % = 71,25 $';
+  assert (select commission from public.leads where email = 'camille@test.local') = 66.50, 'commission 14 % = 66,50 $';
 end $$;
 select public.crm_stats(null, null, auth.uid(), 'formulaire', 'starter') as mes_chiffres;
 select public.classement_setters(:auj, :auj, 'starter') -> 'lignes' -> 0 as premier_du_classement;
@@ -342,7 +342,7 @@ update public.leads set status = 'yearly' where email = 'camille@test.local';
 do $$
 declare a json;
 begin
-  assert (select commission from public.leads where email = 'camille@test.local') = 31.25, 'Annuel Starter : 31,25 $';
+  assert (select commission from public.leads where email = 'camille@test.local') = 30.00, 'Annuel Starter : 30 $';
   a := public.creer_acces_espace((select id from public.leads where email = 'camille@test.local'));
   assert (a->>'deja_inscrit')::boolean, 'l''élève est déjà inscrit';
   assert a->>'plan_code' = 'annuel', 'yearly → annuel';
@@ -375,7 +375,7 @@ begin
   a := public.creer_acces_espace((select id from public.leads where email = 'lou@test.local'));
   assert a->>'plan_code' = 'annuel', 'yearly → annuel';
   update public.leads set status = 'monthly' where email = 'lou@test.local';
-  assert (select commission from public.leads where email = 'lou@test.local') = 20.00, 'Mensuel Builder : 20 $';
+  assert (select commission from public.leads where email = 'lou@test.local') = 18.00, 'Mensuel Builder : 18 $';
   b := public.creer_acces_espace((select id from public.leads where email = 'lou@test.local'));
   assert b->>'plan_code' = 'mensuel', 'monthly → mensuel';
   assert a->>'token' <> b->>'token', 'nouveau lien pour la nouvelle formule';

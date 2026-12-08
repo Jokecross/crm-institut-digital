@@ -1962,15 +1962,15 @@ const STATUTS = [
 ];
 const LIBELLE = Object.fromEntries(STATUTS);
 /* Le prix de chaque offre d'abonnement vendue au téléphone, et le taux de
-   commission qui va avec. Mensuel Builder : 200 $, 10 % → 20 $. Annuel
-   Starter : 250 $, 12,5 % → 31,25 $. Annuel Builder : 475 $, 15 % → 71,25 $.
+   commission qui va avec. Mensuel Builder : 200 $, 9 % → 18 $. Annuel
+   Starter : 250 $, 12 % → 30 $. Annuel Builder : 475 $, 14 % → 66,50 $.
    Valeurs par défaut, modifiables en base. Simple affichage : la base impose
    elle-même montant et commission (table tarifs_offres), et le CRM relit
    ses valeurs à la connexion. */
 const OFFRES = {
-  monthly:        { prix: 200, taux: 0.10 },
-  yearly:         { prix: 250, taux: 0.125 },
-  yearly_builder: { prix: 475, taux: 0.15 },
+  monthly:        { prix: 200, taux: 0.09 },
+  yearly:         { prix: 250, taux: 0.12 },
+  yearly_builder: { prix: 475, taux: 0.14 },
 };
 
 /* L'accès payé sur la page de vente : paiement unique Whop, qui comprend

@@ -36,7 +36,7 @@ laisse tourner pour fouiller ; `PGBIN` et `PORT` se changent si besoin.
    - le setter voit le lead payé libre (origine `tiktok`), le prend (premier appel compté) ;
      le second setter arrive trop tard ;
    - trois formules seulement ; tarifs par défaut 200 / 250 / 475, non modifiables par un
-     setter ; vente `yearly_builder` : 475 $ et **71,25 $** imposés par la
+     setter ; vente `yearly_builder` : 475 $ et **66,50 $** imposés par la
      base ; `crm_stats` et `classement_setters` le reflètent ;
    - `creer_acces_espace` : invitation `annuel_builder` (Annuel Builder), même lien si on
      rappelle ; refusée à l'autre setter ;
