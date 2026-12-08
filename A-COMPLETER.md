@@ -13,15 +13,15 @@
 - [ ] Clé du rapport : `node scripts/cle-rapport.mjs`, puis la ligne SQL affichée.
 - [ ] Après les essais : `supabase/remise-a-zero.sql`.
 
-## Paiement Whop (15 €)
-- [x] Plan Whop à 15 € : plan_wi9MoNXWyeYN9 (compte ScaleX), branché côté page de vente le 08/12.
+## Paiement Whop (19,99 €)
+- [x] Plan Whop à 19,99 € : plan_Bipf1NAxdTZAK (compte ScaleX), branché côté page de vente le 08/12.
 - [ ] Déployer `supabase/functions/whop-webhook` (Verify JWT **désactivé**), secret
       `WHOP_WEBHOOK_SECRET` `[À FOURNIR : ws_… donné par Whop]`.
 - [ ] Dans Whop : webhook `payment.succeeded` → `https://<projet>.supabase.co/functions/v1/whop-webhook`.
 - [ ] Facultatif : `META_PIXEL_ID` + `META_CAPI_TOKEN` pour envoyer l'achat à Meta côté serveur
       (même identifiant d'événement `paye-<lead>` que le pixel de la page).
 - [ ] Un vrai paiement de test : le lead doit passer d'Opt-in aux Leads du jour, pastille
-      « Payé 15 € », et la page merci afficher « Paiement confirmé ».
+      « Payé 19,99 € », et la page merci afficher « Paiement confirmé ».
 - [ ] Les remboursements Whop ne sont pas suivis par le CRM (le lead reste « payé »).
 
 ## L'offre

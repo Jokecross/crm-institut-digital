@@ -5,7 +5,7 @@ et l'espace membre. Elle s'installe avec un seul fichier : `supabase/INSTALLATIO
 (rejouable, testé : `docs/TESTS.md`).
 
 Base de départ : la base de nos CRM précédents (template Mexed / Marcuus), **plus** la
-mécanique Whop de nos pages payantes, adaptée à l'accès payé de 15 € (section L) : vivier opt-in,
+mécanique Whop de nos pages payantes, adaptée à l'accès payé de 19,99 € (section L) : vivier opt-in,
 `paye_at`, registre `whop_paiements`, `whop_paiement_recu`, `paiement_confirme`. Les trois
 formules sont celles d'ACE / Sirius ; prix et taux vivent dans la table `tarifs_offres`
 (par défaut 200 $ / 9 %, 250 $ / 12 %, 475 $ / 14 %, modifiables). Le workshop garde sa mécanique (jour 0 + 7 jours) avec des titres
@@ -96,7 +96,7 @@ doit être coché à la main dans les formules qui le contiennent.
 ## L'invitation, de la vente à l'inscription
 
 1. Le sales passe le lead en `monthly`, `yearly` ou `yearly_builder` dans le CRM (l'accès
-   payé de 15 € seul n'ouvre pas l'espace membre : il donne l'appel de lancement).
+   payé de 19,99 € seul n'ouvre pas l'espace membre : il donne l'appel de lancement).
 2. Le CRM appelle `rpc/creer_acces_espace { p_lead }` → `{ token, plan_code, plan_label,
    expires_at, deja_inscrit }`. La base choisit la formule d'après l'offre vendue
    (refus sans vente : « Enregistre d'abord la vente »), crée l'invitation
@@ -119,7 +119,7 @@ doit être coché à la main dans les formules qui le contiennent.
    utm_content, utm_term }`. Les colonnes `ref` et `utm_*` font 120 caractères au plus.
    La base range le lead dans le vivier `optin` ; la règle d'insertion refuse tout lead
    attribué, vendu, déjà payé ou avec un accès.
-2. Checkout Whop intégré (plan de 15 € [À FOURNIR]) avec
+2. Checkout Whop intégré (plan de 19,99 € [À FOURNIR]) avec
    `metadata { lead_id, prenom, whatsapp, email }` et `returnUrl = merci.html?lead=<id>`.
 3. Le webhook Whop (`supabase/functions/whop-webhook`, événement `payment.succeeded`)
    appelle `whop_paiement_recu` : rattachement par `metadata.lead_id`, sinon par l'e-mail

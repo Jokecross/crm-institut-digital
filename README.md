@@ -1,7 +1,7 @@
 # CRM des setters — L'Institut Digital
 
 Back-office des setters de L'Institut Digital (académie du e-commerce et du digital).
-Le parcours : page de vente → formulaire → paiement unique de **15 €** sur Whop (accès +
+Le parcours : page de vente → formulaire → paiement unique de **19,99 €** sur Whop (accès +
 appel de lancement) → un setter passe l'appel de lancement dans les 10 minutes → accès à
 l'espace membre, et éventuellement vente d'un abonnement.
 
@@ -37,9 +37,9 @@ A-COMPLETER.md                   ce qu'il reste à fournir ou à décider
    rempli, accès pas encore payé. Il apparaît dans l'onglet **Opt-in** du CRM, pastille
    « Non payé », sans sonnerie. Toute l'équipe voit les opt-in libres et peut en prendre un
    pour le relancer.
-2. **Paiement.** La page ouvre le paiement Whop de 15 € avec `metadata.lead_id`. Quand
+2. **Paiement.** La page ouvre le paiement Whop de 19,99 € avec `metadata.lead_id`. Quand
    Whop confirme, la fonction `whop-webhook` appelle `whop_paiement_recu` : `paye_at` est
-   posé et le lead passe dans **Leads du jour**, pastille « Payé 15 € », sonnerie, compte à
+   posé et le lead passe dans **Leads du jour**, pastille « Payé 19,99 € », sonnerie, compte à
    rebours de 10 minutes qui part du paiement. La page merci vérifie le paiement avec
    `paiement_confirme`, puis l'élève y réserve son appel de lancement.
 3. **Appel de lancement.** La fiche affiche « Appel de lancement à passer » (puis « passé »
