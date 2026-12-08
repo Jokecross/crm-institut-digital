@@ -88,5 +88,5 @@ Tout est passé.
   à `postgres`, qui passe lui aussi outre la RLS.
 - La fonction `whop-webhook` (Deno) et la signature Whop ne sont pas testées ici.
 - À refaire sur le vrai projet une fois créé : un lead envoyé par la page, un vrai paiement
-  Whop de 14,99 € (webhook → Leads du jour, page merci « Paiement confirmé »), sa prise dans
+  Whop de 15 € (webhook → Leads du jour, page merci « Paiement confirmé »), sa prise dans
   le CRM, le lien d'accès ouvert dans l'espace membre.

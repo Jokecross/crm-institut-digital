@@ -1,7 +1,7 @@
 -- ════════════════════════════════════════════════════════════
 -- L'Institut Digital — INSTALLATION COMPLÈTE DE LA BASE
 -- Reprise du template de nos CRM (Mexed, Marcuus) avec espace membre, une seule
--- équipe (clé `starter`), workshop : jour 0 + 7 jours (titres à fournir), accès payé 14,99 € (Whop).
+-- équipe (clé `starter`), workshop : jour 0 + 7 jours (titres à fournir), accès payé 15 € (Whop).
 -- Trois formules : Mensuel Builder, Annuel Starter, Annuel Builder.
 --
 -- Une seule base pour trois outils :
@@ -9,7 +9,7 @@
 --   B. le CRM des setters → staff, statuts, commissions, factures, appels
 --   C. l'espace membre    → membres, modules, invitations, workshop jour 0 + 7 jours
 --   K. Règles finales      → chiffres, sources, accès élève
---   L. Accès 14,99 € (Whop) → vivier opt-in, paiement confirmé
+--   L. Accès 15 € (Whop) → vivier opt-in, paiement confirmé
 --
 -- Colle TOUT ce fichier dans Supabase → SQL Editor → Run.
 -- Projet : le projet Supabase de L'Institut Digital (vérifie l'URL avant de lancer).
@@ -5824,13 +5824,13 @@ select pg_get_constraintdef(oid) as vivier from pg_constraint where conname = 'l
 
 
 -- ╔══════════════════════════════════════════════════════════
--- ║  L. L'Institut Digital — l'accès à 14,99 € (Whop) et le vivier Opt-in
+-- ║  L. L'Institut Digital — l'accès à 15 € (Whop) et le vivier Opt-in
 -- ╚══════════════════════════════════════════════════════════
 -- =====================================================================
 --  Le parcours de la page de vente :
 --    1. Le visiteur remplit le formulaire (prénom, e-mail, WhatsApp).
 --       La page insère le lead avec la clé anon, en fournissant elle-même
---       son `id` (uuid), puis ouvre le paiement Whop intégré de 14,99 €
+--       son `id` (uuid), puis ouvre le paiement Whop intégré de 15 €
 --       avec metadata.lead_id = cet id.
 --       → Tout lead déposé par la page arrive dans le vivier « optin »
 --         (formulaire rempli, accès pas encore payé), quel que soit ce que
@@ -5861,7 +5861,7 @@ alter table public.leads
   add column if not exists whop_payment_id text;
 
 comment on column public.leads.paye_at is
-  'Quand Whop a confirmé le paiement de l''accès à 14,99 € (posé par whop_paiement_recu, jamais par la page).';
+  'Quand Whop a confirmé le paiement de l''accès à 15 € (posé par whop_paiement_recu, jamais par la page).';
 
 create index if not exists leads_paye_idx on public.leads (paye_at) where paye_at is not null;
 
@@ -6084,7 +6084,7 @@ select public.paiement_confirme('00000000-0000-0000-0000-000000000000') as test_
 -- =====================================================================
 --  M. La réservation de l'appel de lancement (après le paiement)
 --
---  Le parcours : la personne paie 14,99 € sur la page, arrive sur la page
+--  Le parcours : la personne paie 15 € sur la page, arrive sur la page
 --  merci et y réserve son appel sur NOTRE calendrier. Les créneaux sont
 --  ceux où au moins un setter actif de l'équipe est disponible (onglet
 --  Dispos du CRM). À la réservation, l'appel va au setter libre à cette

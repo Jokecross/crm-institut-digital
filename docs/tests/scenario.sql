@@ -123,7 +123,7 @@ reset role;
 \echo '--- 1 ter. Whop confirme le paiement (fonction whop-webhook, clé service_role)'
 select pg_temp.etre('service_role');
 select public.whop_paiement_recu(jsonb_build_object(
-  'id', 'pay_test_1', 'status', 'paid', 'total', 14.99, 'currency', 'eur',
+  'id', 'pay_test_1', 'status', 'paid', 'total', 15, 'currency', 'eur',
   'user', jsonb_build_object('email', 'camille@test.local'),
   'metadata', jsonb_build_object('lead_id', '11111111-0000-4000-a000-0000000000c1',
                                  'prenom', 'Camille', 'whatsapp', '+33612345678',
@@ -362,7 +362,7 @@ reset role;
 -- Paiement sans metadata : rattaché par l'e-mail, sur l'opt-in le plus récent.
 select pg_temp.etre('service_role');
 do $$ begin
-  assert public.whop_paiement_recu(jsonb_build_object('id', 'pay_test_2', 'total', jsonb_build_object('amount', 14.99, 'currency', 'eur'),
+  assert public.whop_paiement_recu(jsonb_build_object('id', 'pay_test_2', 'total', jsonb_build_object('amount', 15, 'currency', 'eur'),
            'customer_email', 'LOU@test.local')) = 'rattache', 'rattachement par l''e-mail';
 end $$;
 reset role;

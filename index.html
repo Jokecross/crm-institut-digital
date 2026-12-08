@@ -1976,13 +1976,13 @@ const OFFRES = {
 /* L'accès payé sur la page de vente : paiement unique Whop, qui comprend
    l'appel de lancement (réservé par l'élève sur la page merci). Le webhook
    Whop pose paye_at sur le lead. */
-const PRIX_ACCES = '14,99 €';
+const PRIX_ACCES = '15 €';
 const estVente = (statut) => statut in OFFRES;
 
 const VUES = [
   ['jour',      'Leads du jour', "Le vivier du jour, commun à toute l'équipe",
    '<path d="M3 7a2 2 0 012-2h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M16 3v4M8 3v4M3 11h18"/>'],
-  ['optin',     'Opt-in',        'Formulaire rempli sur la page, accès à 14,99 € pas encore payé',
+  ['optin',     'Opt-in',        'Formulaire rempli sur la page, accès à 15 € pas encore payé',
    '<path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="16" r="3"/>'],
   ['rdv',       'Rendez-vous',   'Tes appels de lancement réservés après le paiement, du plus proche au plus lointain',
    '<path d="M3 7a2 2 0 012-2h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M16 3v4M8 3v4M3 11h18"/><path d="M12 14v3l2 1"/>'],
@@ -3143,7 +3143,7 @@ function dessinerPanneau(l){
       <span class="l">avant les 10 minutes</span>
     </div>`;
 
-  /* Le paiement de l'accès (14,99 €, Whop) et l'appel de lancement qu'il
+  /* Le paiement de l'accès (15 €, Whop) et l'appel de lancement qu'il
      comprend : c'est la première chose à lire en ouvrant la fiche. */
   const lancement = l.paye_at
     ? (l.dials > 0 || l.status !== 'nouveau'
