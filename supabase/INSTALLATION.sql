@@ -5989,10 +5989,84 @@ revoke select on public.whop_paiements from anon;
 -- ---------------------------------------------------------------------
 -- 5. Le paiement reçu (appelée par la fonction whop-webhook, service_role)
 -- ---------------------------------------------------------------------
--- Rattachement : metadata.lead_id envoyé par la page, sinon l'e-mail, sur
--- l'opt-in le plus récent. Le lead entre dans les Leads du jour comme s'il
--- venait d'arriver : les 10 minutes partent du paiement, l'heure du
--- formulaire est gardée dans formulaire_at.
+-- Tout paiement réussi finit dans les Leads du jour, d'où qu'il vienne :
+--   1. le lead de notre page, par metadata.lead_id ;
+--   2. sinon un lead déjà connu, par l'e-mail puis par le numéro (opt-in
+--      d'abord, puis n'importe quel vivier) ;
+--   3. sinon un lead créé avec ce que Whop nous donne (le plan peut être
+--      vendu depuis une autre page, sans notre formulaire : vu le 08/12).
+-- Le lead entre dans les Leads du jour comme s'il venait d'arriver : les
+-- 10 minutes partent du paiement, l'heure du formulaire est gardée dans
+-- formulaire_at. whop_rattacher() refait ce travail pour un paiement déjà
+-- enregistré (rattrapage à la main).
+create or replace function public.whop_rattacher(p_id text)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  p        jsonb;
+  v_email  text;
+  v_tel    text;
+  v_chif   text;
+  v_prenom text;
+  v_meta   text;
+  v_lead   public.leads%rowtype;
+  v_cree   boolean := false;
+begin
+  select brut into p from public.whop_paiements where id = p_id;
+  if p is null then
+    return 'paiement inconnu';
+  end if;
+  if coalesce(p->>'status', 'paid') <> 'paid' then
+    return 'pas paye';
+  end if;
+
+  v_email  := lower(trim(coalesce(nullif(p->'metadata'->>'email', ''), nullif(p->>'customer_email', ''), p->'user'->>'email', '')));
+  v_tel    := trim(coalesce(nullif(p->'metadata'->>'whatsapp', ''), nullif(p->>'customer_phone', ''), ''));
+  v_chif   := right(regexp_replace(v_tel, '\D', '', 'g'), 9);
+  v_prenom := coalesce(nullif(trim(p->'metadata'->>'prenom'), ''), nullif(trim(p->'billing_address'->>'name'), ''),
+                       nullif(trim(p->'user'->>'name'), ''), nullif(trim(p->'user'->>'username'), ''), 'Client Whop');
+  v_meta   := p->'metadata'->>'lead_id';
+
+  if v_meta ~* '^[0-9a-f-]{36}$' then
+    select * into v_lead from public.leads where id = v_meta::uuid;
+  end if;
+  if v_lead.id is null and v_email <> '' then
+    select * into v_lead from public.leads
+     where lower(trim(email)) = v_email
+     order by (vivier = 'optin') desc, created_at desc limit 1;
+  end if;
+  if v_lead.id is null and length(v_chif) = 9 then
+    select * into v_lead from public.leads
+     where right(regexp_replace(phone, '\D', '', 'g'), 9) = v_chif
+     order by (vivier = 'optin') desc, created_at desc limit 1;
+  end if;
+
+  if v_lead.id is null then
+    insert into public.leads (first_name, email, phone, source, vivier, formulaire_at, paye_at, whop_payment_id)
+    values (v_prenom, nullif(v_email, ''), v_tel, 'whop', 'formulaire', now(), now(), p_id)
+    returning * into v_lead;
+    v_cree := true;
+  else
+    update public.leads
+       set vivier          = case when vivier = 'optin' then 'formulaire' else vivier end,
+           formulaire_at   = coalesce(formulaire_at, created_at),
+           created_at      = case when vivier = 'optin' then now() else created_at end,
+           paye_at         = coalesce(paye_at, now()),
+           whop_payment_id = coalesce(whop_payment_id, p_id)
+     where id = v_lead.id;
+  end if;
+
+  update public.whop_paiements set lead_id = v_lead.id where id = p_id;
+  return case when v_cree then 'cree' else 'rattache' end;
+end;
+$$;
+
+revoke all on function public.whop_rattacher(text) from public, anon, authenticated;
+grant execute on function public.whop_rattacher(text) to service_role;
+
 create or replace function public.whop_paiement_recu(p jsonb)
 returns text
 language plpgsql
@@ -6003,10 +6077,8 @@ declare
   v_id     text := p->>'id';
   v_email  text := lower(trim(coalesce(nullif(p->>'customer_email', ''), p->'user'->>'email', '')));
   v_nom    text := coalesce(p->'billing_address'->>'name', p->'user'->>'name');
-  v_meta   text := p->'metadata'->>'lead_id';
   v_total  numeric;
   v_devise text;
-  v_lead   public.leads%rowtype;
 begin
   if v_id is null then
     return 'sans identifiant';
@@ -6026,29 +6098,7 @@ begin
     return 'deja recu';
   end if;
 
-  if v_meta ~* '^[0-9a-f-]{36}$' then
-    select * into v_lead from public.leads where id = v_meta::uuid;
-  end if;
-  if v_lead.id is null and v_email <> '' then
-    select * into v_lead from public.leads
-     where lower(trim(email)) = v_email and vivier = 'optin'
-     order by created_at desc limit 1;
-  end if;
-  if v_lead.id is null then
-    return 'introuvable';
-  end if;
-
-  update public.whop_paiements set lead_id = v_lead.id where id = v_id;
-
-  update public.leads
-     set vivier          = case when vivier = 'optin' then 'formulaire' else vivier end,
-         formulaire_at   = coalesce(formulaire_at, created_at),
-         created_at      = case when vivier = 'optin' then now() else created_at end,
-         paye_at         = coalesce(paye_at, now()),
-         whop_payment_id = coalesce(whop_payment_id, v_id)
-   where id = v_lead.id;
-
-  return 'rattache';
+  return public.whop_rattacher(v_id);
 end;
 $$;
 

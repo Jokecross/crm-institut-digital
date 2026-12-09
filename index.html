@@ -5425,7 +5425,10 @@ function recevoirChangement(message){
   const n = message.new;
   if (message.eventType === 'INSERT' && n && !n.setter_id && n.vivier === 'formulaire'){
     const qui = nomLead(n);
-    if (!vueReduite()){ toast('Nouveau lead' + (qui ? ' : ' + qui : '')); ding(); }
+    // Payé sur une autre page que la nôtre : le lead naît déjà payé.
+    if (n.paye_at) sonnesPaye.add(n.id);
+    const titre = n.paye_at ? 'Accès payé, appel de lancement à passer' : 'Nouveau lead';
+    if (!vueReduite()){ toast(titre + (qui ? ' : ' + qui : '')); ding(); }
   }
   // Le paiement fait passer un opt-in dans les Leads du jour : c'est une
   // mise à jour, pas une création. Une seule sonnerie par lead.

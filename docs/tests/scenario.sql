@@ -366,6 +366,30 @@ do $$ begin
            'customer_email', 'LOU@test.local')) = 'rattache', 'rattachement par l''e-mail';
 end $$;
 reset role;
+
+\echo '--- 11 bis. Un paiement venu d''une autre page : lead retrouvé par le numéro, ou créé'
+select pg_temp.etre('anon');
+insert into public.leads (first_name, last_name, email, phone, source)
+values ('Tel', '', 'autre-adresse@test.local', '+41 79 111 22 33', 'institut-digital');
+reset role;
+select pg_temp.etre('service_role');
+do $$
+declare n int := (select count(*) from public.leads);
+begin
+  -- Même numéro, autre e-mail, pas de lead_id : rattaché par le numéro.
+  assert public.whop_paiement_recu('{"id":"pay_tel","status":"paid","metadata":{"prenom":"Tel","whatsapp":"+41791112233","email":"x@test.local"}}'::jsonb) = 'rattache', 'rattachement par le numéro';
+  assert (select vivier = 'formulaire' and paye_at is not null from public.leads where email = 'autre-adresse@test.local'), 'le payé passe dans les Leads du jour';
+  -- Personne de connu : le lead est créé, payé, dans les Leads du jour.
+  assert public.whop_paiement_recu('{"id":"pay_inconnu","status":"paid","total":{"amount":"19.99","currency":"eur"},"metadata":{"prenom":"Assia","whatsapp":"+41790000001","email":"assia@test.local"}}'::jsonb) = 'cree', 'lead créé pour un paiement sans formulaire';
+  assert (select count(*) from public.leads) = n + 1, 'un seul lead créé';
+  assert (select vivier = 'formulaire' and paye_at is not null and whop_payment_id = 'pay_inconnu' and first_name = 'Assia' and phone = '+41790000001'
+            from public.leads where email = 'assia@test.local'), 'le lead créé porte le paiement';
+  assert (select lead_id is not null from public.whop_paiements where id = 'pay_inconnu'), 'paiement rattaché au lead créé';
+  -- Un paiement échoué ne crée rien.
+  assert public.whop_paiement_recu('{"id":"pay_echec","status":"failed","metadata":{"email":"echec@test.local"}}'::jsonb) = 'pas paye', 'un échec ne crée pas de lead';
+  delete from public.leads where email in ('autre-adresse@test.local', 'assia@test.local');
+end $$;
+reset role;
 select pg_temp.etre('authenticated', :setter);
 update public.leads set setter_id = auth.uid() where email = 'lou@test.local' and setter_id is null;
 update public.leads set status = 'yearly' where email = 'lou@test.local';
