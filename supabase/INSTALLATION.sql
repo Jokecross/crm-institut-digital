@@ -6557,7 +6557,11 @@ revoke all on function public.rdv_etat(uuid)                    from public;
 revoke all on function public.rdv_reserver(uuid, timestamptz)   from public;
 grant execute on function public.rdv_calendrier()                to anon, authenticated;
 grant execute on function public.rdv_etat(uuid)                  to anon, authenticated;
-grant execute on function public.rdv_reserver(uuid, timestamptz) to anon, authenticated;
+-- 13/12/2026 : Martin ne veut plus de réservation de créneau (le payé est
+-- appelé depuis les Leads du jour). La page merci ne réserve plus ; la base
+-- refuse aussi au public, pour les anciennes pages restées ouvertes.
+revoke execute on function public.rdv_reserver(uuid, timestamptz) from public, anon;
+grant execute on function public.rdv_reserver(uuid, timestamptz) to authenticated;
 
 notify pgrst, 'reload schema';
 
