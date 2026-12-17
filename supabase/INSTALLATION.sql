@@ -1429,11 +1429,11 @@ alter table public.leads add column if not exists equipe text not null default '
 
 alter table public.staff drop constraint if exists staff_equipe_check;
 alter table public.staff add constraint staff_equipe_check
-  check (equipe in ('starter'));
+  check (equipe in ('starter', 'brandboss'));
 
 alter table public.leads drop constraint if exists leads_equipe_check;
 alter table public.leads add constraint leads_equipe_check
-  check (equipe in ('starter'));
+  check (equipe in ('starter', 'brandboss'));
 
 comment on column public.staff.equipe is
   'starter = l''équipe des setters (leads du formulaire), la seule équipe de L''Institut Digital.';
@@ -5217,11 +5217,11 @@ alter table public.leads add constraint leads_vivier_check
 
 alter table public.leads drop constraint if exists leads_equipe_check;
 alter table public.leads add constraint leads_equipe_check
-  check (equipe in ('starter'));
+  check (equipe in ('starter', 'brandboss'));
 
 alter table public.staff drop constraint if exists staff_equipe_check;
 alter table public.staff add constraint staff_equipe_check
-  check (equipe in ('starter'));
+  check (equipe in ('starter', 'brandboss'));
 
 -- ---------------------------------------------------------------------
 -- 4. Les règles d'accès finales sur les leads
@@ -6569,3 +6569,245 @@ notify pgrst, 'reload schema';
 select e.first_name, (select count(*) from public.rdv_creneaux_setter(e.user_id)) as creneaux_libres
 from public.rdv_setters_equipe() e
 order by e.first_name;
+
+-- =====================================================================
+-- 17/12/2026 — Deuxième marque : The Brand Boss (Camélia Benattia)
+-- =====================================================================
+-- Même base, même CRM, mêmes sales : chaque lead porte son équipe
+-- (starter = Institut, brandboss = The Brand Boss), le CRM bascule de
+-- l'une à l'autre. La page Brand Boss envoie source = 'brand-boss' : la
+-- base en déduit l'équipe (le public ne choisit pas). Deux espaces membres
+-- séparés sur les mêmes modules : chaque invitation et chaque élève portent
+-- leur espace, un élève ne peut ouvrir que le sien.
+
+alter table public.leads drop constraint if exists leads_equipe_check;
+alter table public.leads add constraint leads_equipe_check check (equipe in ('starter', 'brandboss'));
+alter table public.staff drop constraint if exists staff_equipe_check;
+alter table public.staff add constraint staff_equipe_check check (equipe in ('starter', 'brandboss'));
+
+drop policy if exists "public peut deposer un lead" on public.leads;
+create policy "public peut deposer un lead"
+  on public.leads for insert
+  to anon
+  with check (
+    status = 'nouveau'
+    and setter_id is null
+    and called_at is null
+    and notes is null
+    and dials = 0
+    and cash_collecte = 0
+    and equipe in ('starter', 'brandboss')
+    and vivier in ('formulaire', 'optin')
+    and follow_up_at is null
+    and message_at is null
+    and invite_token is null
+    and acces_valide_at is null
+    and paye_at is null
+    and whop_payment_id is null
+  );
+
+create or replace function public.lead_public_en_optin()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if current_user = 'anon' then
+    new.vivier := 'optin';
+    new.rdv_at := null; new.rdv_fin_at := null;
+    new.rdv_reserve_at := null; new.rdv_annule_at := null;
+    new.equipe := case when new.source = 'brand-boss' then 'brandboss' else 'starter' end;
+  end if;
+  new.last_name := nullif(trim(new.last_name), '');
+  return new;
+end;
+$$;
+
+-- Les visites, par marque.
+alter table public.visites add column if not exists equipe text not null default 'starter';
+alter table public.visites drop constraint if exists visites_equipe_check;
+alter table public.visites add constraint visites_equipe_check check (equipe in ('starter', 'brandboss'));
+alter table public.visites drop constraint if exists visites_pkey;
+alter table public.visites add constraint visites_pkey primary key (jour, equipe, origine, visiteur);
+
+drop function if exists public.visite_compter(uuid, text);
+create or replace function public.visite_compter(p_visiteur uuid, p_origine text, p_equipe text default 'starter')
+returns void
+language plpgsql security definer set search_path = public
+as $$
+declare
+  v_origine text := left(lower(regexp_replace(coalesce(p_origine, ''), '[^A-Za-z0-9_-]', '', 'g')), 60);
+  v_equipe  text := case when p_equipe = 'brandboss' then 'brandboss' else 'starter' end;
+begin
+  if p_visiteur is null then return; end if;
+  insert into visites (jour, equipe, origine, visiteur)
+  values ((now() at time zone 'Europe/Paris')::date, v_equipe, coalesce(nullif(v_origine, ''), 'direct'), p_visiteur)
+  on conflict (jour, equipe, origine, visiteur) do update set vues = visites.vues + 1;
+end;
+$$;
+revoke all on function public.visite_compter(uuid, text, text) from public;
+grant execute on function public.visite_compter(uuid, text, text) to anon, authenticated;
+
+drop function if exists public.stats_sources(date, date);
+create or replace function public.stats_sources(p_du date, p_au date, p_equipe text default 'starter')
+returns json
+language plpgsql stable security definer set search_path = public
+as $$
+declare
+  debut timestamptz := p_du::timestamp at time zone 'Europe/Paris';
+  fin   timestamptz := (p_au + 1)::timestamp at time zone 'Europe/Paris';
+  resultat json;
+begin
+  if not public.is_admin() then
+    raise exception 'Réservé aux administrateurs' using errcode = '42501';
+  end if;
+  if p_du is null or p_au is null or p_au < p_du or p_au - p_du > 400 then
+    raise exception 'Période invalide' using errcode = '22023';
+  end if;
+
+  with
+  perimetre as (
+    select l.*, public.origine_lead(l) as origine
+    from public.leads l
+    where l.equipe = coalesce(p_equipe, 'starter') and l.vivier = 'formulaire'
+  ),
+  forms as (
+    select origine, count(*) as formulaires,
+      count(*) filter (where dials > 0 or status::text <> 'nouveau') as appeles
+    from perimetre where created_at >= debut and created_at < fin
+    group by origine
+  ),
+  vent as (
+    select origine, count(*) as ventes, sum(cash_collecte) as cash
+    from perimetre
+    where status::text in ('monthly', 'yearly', 'yearly_builder')
+      and closed_at is not null and closed_at >= debut and closed_at < fin
+    group by origine
+  ),
+  vis as (
+    select origine, count(distinct visiteur) as visiteurs, sum(vues) as vues
+    from public.visites
+    where jour >= p_du and jour <= p_au and equipe = coalesce(p_equipe, 'starter')
+    group by origine
+  ),
+  noms as (
+    select origine from forms union select origine from vent union select origine from vis
+  ),
+  lignes as (
+    select n.origine,
+      coalesce(v.visiteurs, 0)   as visiteurs,
+      coalesce(v.vues, 0)        as vues,
+      coalesce(f.formulaires, 0) as formulaires,
+      coalesce(f.appeles, 0)     as appeles,
+      coalesce(s.ventes, 0)      as ventes,
+      coalesce(s.cash, 0)        as cash
+    from noms n
+    left join vis   v on v.origine = n.origine
+    left join forms f on f.origine = n.origine
+    left join vent  s on s.origine = n.origine
+  )
+  select json_build_object(
+    'lignes', coalesce((select json_agg(l order by l.ventes desc, l.formulaires desc, l.visiteurs desc, l.origine) from lignes l), '[]'::json),
+    'total', (select json_build_object(
+        'visiteurs',   (select count(distinct visiteur) from public.visites
+                         where jour >= p_du and jour <= p_au and equipe = coalesce(p_equipe, 'starter')),
+        'vues',        coalesce(sum(vues), 0),
+        'formulaires', coalesce(sum(formulaires), 0),
+        'appeles',     coalesce(sum(appeles), 0),
+        'ventes',      coalesce(sum(ventes), 0),
+        'cash',        coalesce(sum(cash), 0)) from lignes),
+    'visites_depuis', (select min(jour) from public.visites where equipe = coalesce(p_equipe, 'starter')),
+    'maj', now()
+  ) into resultat;
+
+  return resultat;
+end;
+$$;
+revoke all on function public.stats_sources(date, date, text) from public, anon;
+grant execute on function public.stats_sources(date, date, text) to authenticated;
+
+-- Deux espaces membres.
+alter table public.invites add column if not exists espace text not null default 'institut';
+alter table public.invites drop constraint if exists invites_espace_check;
+alter table public.invites add constraint invites_espace_check check (espace in ('institut', 'brandboss'));
+alter table public.members add column if not exists espace text not null default 'institut';
+alter table public.members drop constraint if exists members_espace_check;
+alter table public.members add constraint members_espace_check check (espace in ('institut', 'brandboss'));
+
+create or replace function public.creer_acces_espace(p_lead uuid)
+returns json
+language plpgsql volatile security definer set search_path = public
+as $$
+declare
+  v_lead  public.leads%rowtype;
+  v_inv   public.invites%rowtype;
+  v_plan  text;
+  v_label text;
+  v_par   uuid;
+  v_esp   text;
+begin
+  if not public.is_staff() then
+    raise exception 'Réservé à l''équipe' using errcode = '42501';
+  end if;
+
+  select * into v_lead from public.leads where id = p_lead for update;
+  if not found then
+    raise exception 'Lead introuvable' using errcode = 'P0002';
+  end if;
+  -- Les mêmes droits que la fiche : un administrateur, ou le setter du lead.
+  if not (public.is_admin()
+          or (v_lead.setter_id = auth.uid() and v_lead.equipe = any(public.mes_equipes()))) then
+    raise exception 'Ce lead n''est pas le tien' using errcode = '42501';
+  end if;
+
+  v_esp  := case when v_lead.equipe = 'brandboss' then 'brandboss' else 'institut' end;
+  v_plan := public.formule_de_l_offre(v_lead.status::text);
+  if v_plan is null then
+    raise exception 'Enregistre d''abord la vente : Mensuel Builder, Annuel Starter ou Annuel Builder.'
+      using errcode = '22023';
+  end if;
+  if not exists (select 1 from public.plans where code = v_plan) then
+    raise exception 'La formule % n''existe pas dans la base', v_plan using errcode = '22023';
+  end if;
+
+  if v_lead.invite_token is not null then
+    select * into v_inv from public.invites where token = v_lead.invite_token;
+    if found and v_inv.used_at is not null then
+      update public.members
+         set plan_code = v_plan
+       where id = v_inv.used_by and role = 'member' and plan_code is distinct from v_plan;
+      return json_build_object(
+        'token', v_inv.token, 'plan_code', v_plan,
+        'plan_label', (select label from public.plans where code = v_plan),
+        'expires_at', v_inv.expires_at, 'deja_inscrit', true);
+    elsif found and v_inv.plan_code = v_plan and v_inv.espace = v_esp and v_inv.expires_at > now() then
+      return json_build_object(
+        'token', v_inv.token, 'plan_code', v_plan,
+        'plan_label', (select label from public.plans where code = v_plan),
+        'expires_at', v_inv.expires_at, 'deja_inscrit', false);
+    elsif found then
+      delete from public.invites where token = v_inv.token and used_at is null;
+    end if;
+  end if;
+
+  v_par   := case when exists (select 1 from public.members where id = auth.uid()) then auth.uid() end;
+  v_label := left(coalesce(nullif(trim(coalesce(v_lead.first_name, '') || ' ' || coalesce(v_lead.last_name, '')), ''),
+                           v_lead.phone, 'Lead') || ' · vente CRM', 120);
+
+  insert into public.invites (plan_code, label, created_by, espace)
+  values (v_plan, v_label, v_par, v_esp)
+  returning * into v_inv;
+
+  update public.leads
+     set invite_token = v_inv.token, acces_valide_at = now()
+   where id = p_lead;
+
+  return json_build_object(
+    'token', v_inv.token, 'plan_code', v_plan,
+    'plan_label', (select label from public.plans where code = v_plan),
+    'expires_at', v_inv.expires_at, 'deja_inscrit', false, 'espace', v_esp);
+end;
+$$;
+
+revoke all on function public.creer_acces_espace(uuid) from public, anon;
+grant execute on function public.creer_acces_espace(uuid) to authenticated;

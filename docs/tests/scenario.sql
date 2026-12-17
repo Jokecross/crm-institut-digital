@@ -445,6 +445,54 @@ do $$ begin
 end $$;
 reset role;
 
+\echo '--- 11 ter. The Brand Boss : le lead de sa page va dans son équipe et son espace'
+select pg_temp.etre('anon');
+insert into public.leads (first_name, last_name, email, phone, source)
+values ('Bea', '', 'bea@test.local', '+33633333333', 'brand-boss');
+select public.visite_compter('22222222-2222-4222-a222-222222222222', 'insta', 'brandboss');
+do $$ begin
+  begin
+    insert into public.leads (first_name, last_name, email, phone, source, equipe)
+    values ('Pirate', '', 'pirate@test.local', '+33644444444', 'institut-digital', 'brandboss');
+  exception when others then null;
+  end;
+end $$;
+reset role;
+do $$ begin
+  assert (select equipe from public.leads where email = 'bea@test.local') = 'brandboss', 'source brand-boss → équipe brandboss';
+  assert coalesce((select equipe from public.leads where email = 'pirate@test.local'), 'starter') = 'starter', 'le public ne choisit pas son équipe';
+  assert (select equipe from public.visites where visiteur = '22222222-2222-4222-a222-222222222222') = 'brandboss', 'visite comptée chez Brand Boss';
+end $$;
+select pg_temp.etre('authenticated', :setter);
+do $$ begin
+  assert (select count(*) from public.leads where email = 'bea@test.local') = 0, 'un setter Institut seul ne voit pas Brand Boss';
+end $$;
+reset role;
+select pg_temp.etre('service_role');
+select public.whop_paiement_recu('{"id":"pay_bb","status":"paid","metadata":{"email":"bea@test.local"}}'::jsonb) as webhook_bb;
+reset role;
+do $$ begin
+  assert (select vivier = 'formulaire' and paye_at is not null and equipe = 'brandboss' from public.leads where email = 'bea@test.local'), 'payé : Leads du jour Brand Boss';
+end $$;
+select pg_temp.etre('authenticated', :admin);
+update public.leads set status = 'yearly' where email = 'bea@test.local';
+do $$
+declare a json; s1 json; s2 json;
+begin
+  a := public.creer_acces_espace((select id from public.leads where email = 'bea@test.local'));
+  assert a->>'espace' = 'brandboss', 'lien d''accès vers l''espace Brand Boss';
+  assert (select espace from public.invites where token = (a->>'token')::uuid) = 'brandboss', 'invitation marquée Brand Boss';
+  s1 := public.stats_sources((now() at time zone 'Europe/Paris')::date, (now() at time zone 'Europe/Paris')::date, 'brandboss');
+  assert (s1->'total'->>'visiteurs')::int = 1, 'Sources Brand Boss : 1 visiteur';
+  s2 := public.stats_sources((now() at time zone 'Europe/Paris')::date, (now() at time zone 'Europe/Paris')::date);
+  assert not exists (select 1 from json_array_elements(s2->'lignes') x where x->>'origine' = 'insta'), 'Sources Institut sans Brand Boss';
+end $$;
+reset role;
+delete from public.invites where espace = 'brandboss';
+delete from public.whop_paiements where id = 'pay_bb';
+delete from public.leads where email in ('bea@test.local', 'pirate@test.local');
+delete from public.visites where equipe = 'brandboss';
+
 \echo '--- 12. Chiffres de l''administrateur : Sources et rapport'
 select pg_temp.etre('authenticated', :admin);
 select public.stats_sources(:auj, :auj) as sources;
@@ -502,12 +550,6 @@ declare c jsonb := public.rdv_calendrier();
 begin
   assert (c ->> 'duree')::int = 30, 'appel de 30 min par défaut';
   assert jsonb_array_length(c -> 'creneaux') = 4, 'quatre créneaux : 10 h, 10 h 30, 11 h, 11 h 30';
-  begin
-    perform public.rdv_reserver('22222222-0000-4000-a000-0000000000c2', dix);
-    raise exception 'pas payé : pas de réservation';
-  exception when raise_exception then
-    if sqlerrm like 'pas payé%' then raise; end if;
-  end;
   assert (public.rdv_etat('22222222-0000-4000-a000-0000000000c2') ->> 'paye')::boolean = false, 'pas encore payé';
 end $$;
 reset role;
@@ -516,33 +558,18 @@ do $$ begin
 end $$;
 select public.whop_paiement_recu(jsonb_build_object('id', 'pay_rdv_' || n, 'status', 'paid', 'metadata', jsonb_build_object('lead_id', l)))
 from (values (2, :lead2::text), (3, :lead3::text), (4, :lead4::text)) v(n, l);
+-- 13/12/2026 : plus de réservation de créneau (décision de Martin), la base la refuse au public.
 select pg_temp.etre('anon');
-do $$
-declare dix timestamptz := (((now() at time zone 'Europe/Paris')::date + 1) + time '10:00') at time zone 'Europe/Paris';
-        a jsonb; b jsonb; c jsonb;
-begin
-  a := public.rdv_reserver('22222222-0000-4000-a000-0000000000c2', dix);
-  assert (a ->> 'ok')::boolean, 'Rémi réserve 10 h';
+do $$ begin
   begin
-    perform public.rdv_reserver('22222222-0000-4000-a000-0000000000c2', dix + interval '30 minutes');
-    raise exception 'deux appels pour Rémi';
-  exception when raise_exception then
-    if sqlerrm = 'deux appels pour Rémi' then raise; end if;
+    perform public.rdv_reserver('22222222-0000-4000-a000-0000000000c2', now() + interval '1 day');
+    raise exception 'la réservation doit être fermée au public';
+  exception when insufficient_privilege then null;
   end;
-  b := public.rdv_reserver('33333333-0000-4000-a000-0000000000c3', dix);
-  assert (b ->> 'prenom') <> (a ->> 'prenom'), '10 h chez l''autre setter pour Inès';
-  begin
-    perform public.rdv_reserver('44444444-0000-4000-a000-0000000000c4', dix);
-    raise exception 'trois appels à 10 h pour deux setters';
-  exception when raise_exception then
-    if sqlerrm like 'trois appels%' then raise; end if;
-  end;
-  c := public.rdv_calendrier();
-  assert jsonb_array_length(c -> 'creneaux') = 3, 'plus que 10 h 30, 11 h, 11 h 30';
-  assert (public.rdv_etat('33333333-0000-4000-a000-0000000000c3') ->> 'prenom') = (b ->> 'prenom'), 'la page merci retrouve le setter';
 end $$;
 reset role;
-select first_name, (rdv_at at time zone 'Europe/Paris')::time as heure, (select first_name from public.staff where user_id = l.setter_id) as setter
-from public.leads l where rdv_at is not null order by rdv_at, first_name;
+do $$ begin
+  assert (select count(*) from public.leads where rdv_at is not null) = 0, 'aucun rendez-vous posé';
+end $$;
 
 \echo 'SCÉNARIO OK'
