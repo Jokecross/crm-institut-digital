@@ -2097,6 +2097,13 @@ const VUES = [
    depuis la fiche d'un lead (/bienvenue/<jeton>), sans barre finale.
    [À FOURNIR : adresse de l'espace membre une fois en ligne] */
 const ESPACE_URL = 'https://espacemembre-institut-digital.vercel.app';
+/* Un espace membre par marque, sur la même base : le lien d'accès part vers
+   celui de l'équipe du lead. URL vide = espace pas encore en ligne. */
+const ESPACES = {
+  starter:   { url: ESPACE_URL, nom: "L'Institut Digital" },
+  brandboss: { url: '', nom: 'The Brand Boss' },
+};
+const espaceDe = (l) => ESPACES[l.equipe] || ESPACES.starter;
 
 /* Les partenaires d'acquisition : un lien de tracking par agence, et le
    pourcentage du cash encaissé qui lui revient. Ajouter une agence tient
@@ -2133,6 +2140,12 @@ const EQUIPES = {
     vues: ['jour', 'optin', 'rdv', 'pipeline', 'relances', 'archive', 'dashboard', 'classement', 'factures', 'dispos'],
     saisie: false,
   },
+  // 17/12/2026 : The Brand Boss (Camélia Benattia), même produit, mêmes sales.
+  brandboss: {
+    nom: 'Brand Boss',
+    vues: ['jour', 'optin', 'pipeline', 'relances', 'archive', 'dashboard', 'classement', 'factures'],
+    saisie: false,
+  },
 };
 const DEFAUT_EQUIPE = 'starter';
 
@@ -2156,7 +2169,7 @@ const vuesDeMonEquipe = () => estPartenaire()
       // Le rapport compte le travail de chacun : administrateurs seulement.
       : id === 'rapport' ? me.role === 'admin'
       // Les chiffres de chaque lien, pour décider où mettre le budget.
-      : id === 'sources' ? me.role === 'admin' && equipeChoisie() === 'starter'
+      : id === 'sources' ? me.role === 'admin'
       : definition(equipeChoisie()).vues.includes(id)));
 
 const COLONNES = [
@@ -2368,7 +2381,7 @@ function remplirMenusSetters(){
   const eq = equipeChoisie();
   // Un administrateur voit les gens de l'équipe regardée ; un setter, même
   // avec plusieurs équipes, ne choisit jamais que lui-même.
-  const mes = admin ? staff.filter(s => (s.equipe || DEFAUT_EQUIPE) === eq)
+  const mes = admin ? staff.filter(s => (s.equipes || []).includes(eq) || (s.equipe || DEFAUT_EQUIPE) === eq)
                     : staff.filter(s => s.user_id === me.user_id);
   const nom = (s) => [s.first_name, s.last_name].filter(Boolean).join(' ');
 
@@ -2418,6 +2431,10 @@ const aLeChoix = () => mesEquipes().length > 1;
 /* Le même choix que le menu du compte, posé en haut de l'écran. */
 function dessinerBascule(){
   const actuelle = $('equipe').value;
+  // La marque en haut suit l'équipe regardée (l'écran de connexion garde l'Institut).
+  document.querySelectorAll('.entete .marque i, header .marque i').forEach((i) => {
+    i.textContent = actuelle === 'brandboss' ? '× The Brand Boss' : '× Institut Digital';
+  });
   document.querySelectorAll('[data-equipe-bascule]').forEach((zone) => {
     zone.hidden = !aLeChoix() || estPartenaire();
     zone.innerHTML = mesEquipes().map(cle =>
@@ -3222,7 +3239,7 @@ function dessinerPanneau(l){
   /* Les dix minutes n'ont de sens que sur le vivier du jour, où un lead
      frais file à quelqu'un d'autre si personne ne l'appelle. Un call
      iClosed date de plusieurs mois : rien n'expire, rien ne presse. */
-  const decompte = l.rdv_at ? blocRdv(l) : (l.vivier === 'iclosed' || l.vivier === 'optin' || (l.equipe && l.equipe !== 'starter')) ? '' : `
+  const decompte = l.rdv_at ? blocRdv(l) : (l.vivier === 'iclosed' || l.vivier === 'optin' || (l.equipe && !ESPACES[l.equipe])) ? '' : `
     <div class="panel-reste">
       <span class="panel-reste-v v" data-deadline="${l.created_at}"></span>
       <span class="l">avant les 10 minutes</span>
@@ -3726,8 +3743,8 @@ async function lireAcces(l){
 
 function blocAcces(l){
   const formule = formuleDe(l);
-  if (!ESPACE_URL) return `<p class="acces-aide">L'adresse de l'espace membre n'est pas encore renseignée
-    (<b>ESPACE_URL</b> en haut du code du CRM) : le lien d'accès ne peut pas être créé.</p>`;
+  if (!espaceDe(l).url) return `<p class="acces-aide">L'espace membre ${echap(espaceDe(l).nom)} n'est pas encore en ligne
+    (<b>ESPACES</b> en haut du code du CRM) : le lien d'accès ne peut pas être créé.</p>`;
   const c = accesCrees[l.id];
   if (c && c.deja_inscrit && c.plan_code === planDe(l)) return `<p class="acces-aide ok">✓ L'élève a déjà son accès :
     sa formule est maintenant <b>${echap(c.plan_label || formule)}</b>. Il se connecte avec son mot de passe.</p>`;
@@ -3743,8 +3760,9 @@ function blocAcces(l){
 }
 
 function lienAcces(l, formule){
-  const lien = `${ESPACE_URL}/bienvenue/${l.invite_token}`;
-  const texte = `Salut ${l.first_name || ''} 👋 Voici ton accès à l'espace membre de L'Institut Digital (formule ${formule}). Ouvre ce lien et crée ton mot de passe : ${lien}`;
+  const esp = espaceDe(l);
+  const lien = `${esp.url}/bienvenue/${l.invite_token}`;
+  const texte = `Salut ${l.first_name || ''} 👋 Voici ton accès à l'espace membre de ${esp.nom} (formule ${formule}). Ouvre ce lien et crée ton mot de passe : ${lien}`;
   const tel = String(l.phone || '').replace(/\D/g, '');
   return `
     <div class="acces-lien">
@@ -3753,7 +3771,7 @@ function lienAcces(l, formule){
       <div class="acces-actions">
         <button type="button" class="acces-btn" data-copier-lien="${echap(lien)}">Copier le lien</button>
         ${tel ? `<a class="acces-btn" target="_blank" rel="noopener" href="https://wa.me/${tel}?text=${encodeURIComponent(texte)}">Envoyer sur WhatsApp</a>` : ''}
-        ${l.email ? `<a class="acces-btn" href="mailto:${encodeURIComponent(l.email)}?subject=${encodeURIComponent('Ton accès à l’espace membre de L’Institut Digital')}&body=${encodeURIComponent(texte)}">Envoyer par e-mail</a>` : ''}
+        ${l.email ? `<a class="acces-btn" href="mailto:${encodeURIComponent(l.email)}?subject=${encodeURIComponent('Ton accès à l’espace membre de ' + esp.nom.replace(/'/g, '’'))}&body=${encodeURIComponent(texte)}">Envoyer par e-mail</a>` : ''}
       </div>
     </div>${promptJ0 ? `
     <div class="acces-lien acces-j0">
@@ -3764,7 +3782,7 @@ function lienAcces(l, formule){
 }
 
 async function creerAccesEspace(l, bouton){
-  if (!ESPACE_URL || !aDroitAcces(l)) return;
+  if (!espaceDe(l).url || !aDroitAcces(l)) return;
   // La vente doit être en base avant l'accès : la fonction lit l'offre
   // enregistrée, pas celle cochée à l'écran.
   bouton.disabled = true; bouton.textContent = 'Création…';
@@ -4789,7 +4807,7 @@ async function chargerSources(){
   try {
     s = await api('/rest/v1/rpc/stats_sources', {
       method: 'POST',
-      body: JSON.stringify({ p_du: srcDu, p_au: srcAu }),
+      body: JSON.stringify({ p_du: srcDu, p_au: srcAu, p_equipe: equipeChoisie() }),
     });
   } catch (err) {
     zone.innerHTML = barreSources() + `<div class="fact-vide">Les sources n'ont pas pu être chargées.<br>${echap(erreurBase(err).slice(0, 200))}</div>`;
