@@ -78,6 +78,13 @@ values (:lead1, 'Camille', '', 'camille@test.local', '+33612345678',
         null, 'tiktok', null, 'c1', null, null);
 select public.visite_compter('11111111-1111-4111-a111-111111111111', 'tiktok');
 select public.visite_compter('11111111-1111-4111-a111-111111111111', 'tiktok');
+do $$ begin
+  begin
+    perform count(*) from public.suivi_workshop;
+    raise exception 'anon ne doit pas pouvoir lire le suivi des élèves';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
 -- Interdit : lire les leads, ou en déposer un déjà attribué.
 do $$ begin
   begin

@@ -3925,7 +3925,8 @@ grant execute on function public.mon_workshop() to authenticated;
 -- Une ligne par élève : où il en est, ce qu'il a déposé, et depuis quand
 -- on n'a plus rien vu de lui.
 
-create or replace view public.suivi_workshop as
+drop view if exists public.suivi_workshop;
+create view public.suivi_workshop as
   select m.id,
          m.first_name as prenom,
          m.email,
@@ -4917,7 +4918,8 @@ $$;
 
 -- Le suivi des élèves : le jour 0 ne compte plus. Sans ça, un élève qui vient
 -- de s'inscrire apparaîtrait avec deux jours de retard.
-create or replace view public.suivi_workshop
+drop view if exists public.suivi_workshop;
+create view public.suivi_workshop
 with (security_invoker = on) as
   select m.id,
          m.first_name as prenom,
@@ -6811,3 +6813,28 @@ $$;
 
 revoke all on function public.creer_acces_espace(uuid) from public, anon;
 grant execute on function public.creer_acces_espace(uuid) to authenticated;
+
+-- Le suivi des élèves, avec l'espace (chaque back-office ne montre que les
+-- siens). security_invoker obligatoire : sans lui, la vue lirait les
+-- membres avec les droits de son propriétaire, RLS contournée.
+drop view if exists public.suivi_workshop;
+create view public.suivi_workshop
+with (security_invoker = on) as
+  select m.id,
+         m.first_name as prenom,
+         m.email,
+         m.plan_code,
+         m.activated_at,
+         public.workshop_jour(m.id)                       as jour,
+         count(c.jour)                                    as captures,
+         max(c.jour)                                      as dernier_jour_depose,
+         max(c.created_at)                                as derniere_capture_at,
+         public.workshop_jour(m.id) - coalesce(max(c.jour), 0) as jours_de_retard,
+         m.espace
+    from public.members m
+    left join public.workshop_captures c on c.member_id = m.id
+   where m.role = 'member'
+     and not m.workshop_dispense
+   group by m.id;
+revoke all on public.suivi_workshop from anon;
+grant select on public.suivi_workshop to authenticated;
