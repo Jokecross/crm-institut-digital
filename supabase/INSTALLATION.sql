@@ -6838,3 +6838,119 @@ with (security_invoker = on) as
    group by m.id;
 revoke all on public.suivi_workshop from anon;
 grant select on public.suivi_workshop to authenticated;
+
+-- =====================================================================
+--  21/12/2026 — Espace en anglais pour certains comptes.
+--  members.langue ('fr' par défaut) ; colonne `en` (jsonb, mêmes clés que
+--  les colonnes françaises) sur les contenus. Les fonctions lues par
+--  l'espace renvoient l'anglais quand le compte est en 'en', sinon rien ne
+--  change. Le contenu anglais lui-même n'est pas ici (dépôt public).
+-- =====================================================================
+alter table public.members add column if not exists langue text not null default 'fr';
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'members_langue_check') then
+    alter table public.members add constraint members_langue_check check (langue in ('fr','en'));
+  end if;
+end $$;
+alter table public.modules           add column if not exists en jsonb;
+alter table public.lessons           add column if not exists en jsonb;
+alter table public.workshop_jours    add column if not exists en jsonb;
+alter table public.workshop_reglages add column if not exists en jsonb;
+alter table public.prochaines_etapes add column if not exists en jsonb;
+alter table public.plans             add column if not exists en jsonb;
+
+create or replace function public.ma_langue() returns text
+language sql stable security definer set search_path to 'public' as $$
+  select coalesce((select langue from members where id = auth.uid()), 'fr');
+$$;
+revoke all on function public.ma_langue() from public, anon;
+grant execute on function public.ma_langue() to authenticated;
+
+create or replace function public.mon_workshop()
+ returns table(jour integer, titre text, resume text, video_url text, prompt text, prompt_2 text, prompt_2_titre text, consignes text, ouvert boolean, ouvre_le timestamp with time zone, capture_faite boolean, etapes jsonb)
+ language sql stable security definer set search_path to 'public'
+as $function$
+  with e as (
+    select public.workshop_jour(auth.uid())    as jour_max,
+           public.fuseau_membre(auth.uid())    as tz,
+           public.workshop_depart(auth.uid())  as debut,
+           (select workshop_dispense from members where id = auth.uid()) as dispense,
+           public.ma_langue() = 'en'           as en
+  )
+  select j.jour,
+         case when e.en then coalesce(j.en->>'titre', j.titre) else j.titre end,
+         case when e.en then coalesce(j.en->>'resume', j.resume) else j.resume end,
+         case when j.jour <= e.jour_max then j.video_url      end,
+         case when j.jour <= e.jour_max then case when e.en then coalesce(j.en->>'prompt', j.prompt) else j.prompt end end,
+         case when j.jour <= e.jour_max then case when e.en then coalesce(j.en->>'prompt_2', j.prompt_2) else j.prompt_2 end end,
+         case when j.jour <= e.jour_max then case when e.en then coalesce(j.en->>'prompt_2_titre', j.prompt_2_titre) else j.prompt_2_titre end end,
+         case when j.jour <= e.jour_max then case when e.en then coalesce(j.en->>'consignes', j.consignes) else j.consignes end end,
+         j.jour <= e.jour_max,
+         case
+           when j.jour <= e.jour_max or e.dispense or e.debut is null then null
+           else ((((e.debut at time zone e.tz)::date + (j.jour - 1))::timestamp) at time zone e.tz)
+         end,
+         exists (select 1 from workshop_captures c
+                  where c.member_id = auth.uid() and c.jour = j.jour),
+         case when j.jour <= e.jour_max then case when e.en then coalesce(j.en->'etapes', j.etapes) else j.etapes end end
+  from workshop_jours j, e
+  order by j.jour;
+$function$;
+revoke all on function public.mon_workshop() from public, anon;
+grant execute on function public.mon_workshop() to authenticated;
+
+create or replace function public.mon_guide()
+ returns json
+ language sql stable security definer set search_path to 'public'
+as $function$
+  with moi as (
+    select m.*, public.is_equipe(m.id) as equipe, m.langue = 'en' as en
+      from public.members m
+     where m.id = auth.uid()
+  ),
+  intro as (
+    select l.id,
+           case when (select en from moi) then coalesce(l.en->>'title', l.title) else l.title end as title
+      from public.lessons l
+      join public.modules mo on mo.id = l.module_id
+     where mo.is_intro
+     order by mo.position, l.position
+  )
+  select json_build_object(
+    'a_faire',      (select guide_fait_at is null and not equipe from moi),
+    'etape',        (select guide_etape from moi),
+    'prompt_recu',  (select prompt_recu from moi),
+    'tour_a_faire', (select guide_fait_at is not null and tour_fait_at is null and not equipe from moi),
+    'prenom',       (select first_name from moi),
+    'preuve_faite', exists (select 1 from public.preuves where member_id = auth.uid()),
+    'prompt_j0',    case when (select guide_fait_at is null and not equipe from moi)
+                         then (select case when (select en from moi) then coalesce(r.en->>'prompt_j0', r.prompt_j0) else r.prompt_j0 end
+                                 from public.workshop_reglages r where r.id = 1)
+                    end,
+    'lecons_intro', (select coalesce(json_agg(json_build_object('id', id, 'title', title)), '[]'::json) from intro)
+  );
+$function$;
+revoke all on function public.mon_guide() from public, anon;
+grant execute on function public.mon_guide() to authenticated;
+
+create or replace function public.my_modules()
+ returns table(id bigint, "position" integer, title text, description text, is_intro boolean, lesson_count integer, done_count integer, completion numeric, unlocked boolean, is_bonus boolean)
+ language sql stable security definer set search_path to 'public'
+as $function$
+  select m.id, m.position,
+         case when public.ma_langue() = 'en' then coalesce(m.en->>'title', m.title) else m.title end,
+         case when public.ma_langue() = 'en' then coalesce(m.en->>'description', m.description) else m.description end,
+         m.is_intro,
+         (select count(*)::int from lessons l where l.module_id = m.id),
+         (select count(*)::int from lessons l
+            join lesson_progress p on p.lesson_id = l.id and p.member_id = auth.uid()
+           where l.module_id = m.id),
+         module_completion(auth.uid(), m.id),
+         is_module_unlocked(auth.uid(), m.id),
+         m.is_bonus
+  from modules m
+  where has_module(auth.uid(), m.id) or is_equipe(auth.uid())
+  order by m.is_intro desc, m.is_bonus, m.position;
+$function$;
+revoke all on function public.my_modules() from public, anon;
+grant execute on function public.my_modules() to authenticated;
