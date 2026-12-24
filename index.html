@@ -1078,6 +1078,18 @@ main:has(#viewDash:not([hidden])) > .page-head{display:none}
 .dash .c:nth-child(5){animation-delay:.2s}
 .dash .c:nth-child(6){animation-delay:.25s}
 .dash .c:nth-child(7){animation-delay:.3s}
+.dash .c:nth-child(8){animation-delay:.35s}
+
+/* ---- Ce qu'il nous reste (administrateurs) ---- */
+.c--reste{display:grid;gap:18px;border-color:var(--green);background:var(--green-bg)}
+.c--reste .c-ico{background:rgba(50,130,80,.14);color:var(--green)}
+.c--reste .c-n{color:var(--green)}
+.reste-calc{display:grid;gap:8px;align-content:center}
+.reste-l{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-weight:600;color:var(--text)}
+.reste-l b{font-weight:800;color:var(--navy);white-space:nowrap}
+.reste-l.moins b{color:var(--red)}
+.reste-l.total{padding-top:8px;border-top:1.5px solid var(--line);font-weight:800}
+.reste-l.total b{color:var(--green)}
 
 /* L'étiquette de carte : petites capitales, pas de gros titre gras. */
 .c-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
@@ -1443,6 +1455,7 @@ main:has(#viewDash:not([hidden])) > .page-head{display:none}
   .c--activite{grid-column:span 7}
   .c--taux{grid-column:span 12}
   .c--alerte{grid-column:span 12}
+  .c--reste{grid-column:span 12;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:40px;align-items:center}
   .jauges{grid-template-columns:repeat(4,minmax(0,1fr))}
   .jauge{border-bottom:0;padding:8px 10px 4px}
   .jauge:last-child{border-right:0}
@@ -2062,6 +2075,9 @@ const OFFRES = {
    l'appel de lancement (réservé par l'élève sur la page merci). Le webhook
    Whop pose paye_at sur le lead. */
 const PRIX_ACCES = '4,99 €';
+/* La part de l'agence : 20 % du cash collecté. Sert à la case « Ce qu'il
+   nous reste » du dashboard, vue administrateur. */
+const LOSELESS_TAUX = 0.20;
 const estVente = (statut) => statut in OFFRES;
 
 const VUES = [
@@ -6533,6 +6549,7 @@ async function chargerStats(){
       ventes:  '<path d="M6 2h12l2 5H4z"/><path d="M4 7v13a1 1 0 001 1h14a1 1 0 001-1V7"/><path d="M9 11a3 3 0 006 0"/>',
       barres:  '<path d="M3 21h18"/><path d="M6 21V10M11 21V4M16 21v-7"/>',
       cible:   '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
+      coffre:  '<rect x="3" y="5" width="18" height="15" rx="2"/><circle cx="12" cy="12.5" r="3"/><path d="M12 9.5v-1M7 20v1.5M17 20v1.5"/>',
       cloche:  '<path d="M18 9a6 6 0 10-12 0c0 6-2 7-2 7h16s-2-1-2-7z"/><path d="M13.7 20a2 2 0 01-3.4 0"/>',
     };
     const ico = (d) => `<span class="c-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
@@ -6575,6 +6592,27 @@ async function chargerStats(){
       </div>`;
     };
 
+    /* Ce qu'il reste une fois tout le monde payé : le cash, moins les
+       commissions des sales, moins la part de l'agence (LOSELESS_TAUX du
+       cash). Les administrateurs seulement : un setter n'a pas à voir la
+       marge. */
+    const parts = Number(s.cash) * LOSELESS_TAUX;
+    const resteNet = Number(s.cash) - Number(s.commissions) - parts;
+    const reste = me.role !== 'admin' ? '' : `
+        <div class="c c--reste">
+          <div class="reste-g">
+            ${tete(I.coffre, 'Ce qu\'il nous reste')}
+            <div class="c-n num">$${montant(resteNet)}</div>
+            <div class="c-s">une fois les sales et l'agence payés</div>
+          </div>
+          <div class="reste-calc">
+            <span class="reste-l"><span>Cash collecté</span><b class="num">$${eur(s.cash)}</b></span>
+            <span class="reste-l moins"><span>Commissions des sales</span><b class="num">− $${eur(s.commissions)}</b></span>
+            <span class="reste-l moins"><span>Notre com (${Math.round(LOSELESS_TAUX * 100)} % du cash)</span><b class="num">− $${eur(parts)}</b></span>
+            <span class="reste-l total"><span>Reste</span><b class="num">$${eur(resteNet)}</b></span>
+          </div>
+        </div>`;
+
     const partMensuel = Number(s.closed) > 0 ? Number(s.monthly) / Number(s.closed) * 100 : 0;
 
     zone.innerHTML = `
@@ -6599,6 +6637,8 @@ async function chargerStats(){
             ? (Number(s.dials) / Number(s.tentes)).toFixed(1).replace('.', ',') + ' par lead appelé'
             : 'aucun appel sur la période'}</div>
         </div>
+
+        ${reste}
 
         <div class="c c--ventes">
           ${tete(I.ventes, 'Répartition des ventes')}
