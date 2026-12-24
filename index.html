@@ -2078,6 +2078,16 @@ const PRIX_ACCES = '4,99 €';
 /* La part de l'agence : 20 % du cash collecté. Sert à la case « Ce qu'il
    nous reste » du dashboard, vue administrateur. */
 const LOSELESS_TAUX = 0.20;
+/* Leads du jour, à partir du 24/12/2026 : les sales ne voient que les
+   leads arrivés depuis JOUR_VISIBLE_DEPUIS (les 11 plus récents ce jour-là,
+   puis tous les nouveaux). Le stock plus ancien reste dans la liste pour
+   les administrateurs et pour les sales de JOUR_VOIT_TOUT (Arthur B.).
+   Pour tout rendre visible à nouveau : JOUR_VISIBLE_DEPUIS = ''. */
+const JOUR_VISIBLE_DEPUIS = '2026-12-24T14:16:30Z';
+const JOUR_VOIT_TOUT = ['19886d3d-b575-4ff8-b444-a9d2b0550a63'];
+const filtreJourSales = () =>
+  (!JOUR_VISIBLE_DEPUIS || me.role === 'admin' || JOUR_VOIT_TOUT.includes(me.user_id))
+    ? '' : `&created_at=gte.${JOUR_VISIBLE_DEPUIS}`;
 const estVente = (statut) => statut in OFFRES;
 
 const VUES = [
@@ -2752,7 +2762,7 @@ async function charger(silencieux){
     // elle n'y a par définition plus rien.
     const perso = me.role === 'admin' && !equipe;
     q = `/rest/v1/leads?select=${COLS}`
-      + (perso ? `${filtre}&created_at=gte.${d}` : '&setter_id=is.null')
+      + (perso ? `${filtre}&created_at=gte.${d}` : '&setter_id=is.null' + filtreJourSales())
       + pool + filtreEquipe + `&created_at=lt.${f}&order=created_at.asc&limit=300`;
   } else if (vue === 'rdv'){
     // Les appels de lancement réservés d'aujourd'hui (même passés de
@@ -2794,7 +2804,7 @@ async function majCompteurs(){
       // Le badge doit compter exactement ce que « Leads du jour » affiche :
       // les leads que personne n'a pris. Compter aussi les leads assignés
       // laissait un « 1 » allumé au-dessus d'une liste vide.
-      api(`/rest/v1/leads?select=id&setter_id=is.null&vivier=eq.formulaire&equipe=eq.${eq}&created_at=lt.${f}`),
+      api(`/rest/v1/leads?select=id&setter_id=is.null&vivier=eq.formulaire&equipe=eq.${eq}&created_at=lt.${f}${filtreJourSales()}`),
       api(`/rest/v1/leads?select=id&status=eq.follow_up&setter_id=eq.${me.user_id}&equipe=eq.${eq}`),
       api(`/rest/v1/leads?select=id&status=eq.follow_up&setter_id=eq.${me.user_id}&follow_up_at=lt.${new Date().toISOString()}`),
       // Ses ventes, et la facture de chacune : ce qui manque fait le badge.
