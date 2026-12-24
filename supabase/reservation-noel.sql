@@ -154,18 +154,31 @@ $$;
 revoke execute on function public.resa_reserver(text, text, text, text, timestamptz, text) from public;
 grant execute on function public.resa_reserver(text, text, text, text, timestamptz, text) to anon, authenticated;
 
--- Les plages : de 9 h à 21 h (dernier appel à 21 h, fin à 21 h 30),
--- heure de Paris. Le 25 : Steven seul. Les 26 et 27 : Steven, Giuliano,
--- Arthur B. et Valentin. Rejouable : un compte créé plus tard est ajouté,
--- rien n'est doublé.
+-- Les plages, heure de Paris (fin = fin du dernier appel ; 21:30 = dernier appel à 21 h).
+-- Mises à jour le 24/12 d'après les dispos de l'équipe :
+--   25 : Steven toute la journée, Valentin à partir de 17 h.
+--   26 et 27 : Steven, Valentin, Arthur B., Alexandre toute la journée ;
+--              Giuliano le matin seulement (9 h – 12 h).
+-- Rejouable : un compte créé plus tard est ajouté, rien n'est doublé.
+delete from public.resa_plages where campagne = 'noel'
+  and not exists (select 1 from public.leads where rdv_at > now() and rdv_annule_at is null);
 insert into public.resa_plages (campagne, setter_id, debut_at, fin_at)
 select 'noel', s.user_id,
-       (j.d + time '09:00') at time zone 'Europe/Paris',
-       (j.d + time '21:30') at time zone 'Europe/Paris'
+       (j.d + j.de) at time zone 'Europe/Paris',
+       (j.d + j.a)  at time zone 'Europe/Paris'
 from (values
-  (date '2026-12-25', array['Steven']),
-  (date '2026-12-26', array['Steven', 'Giuliano', 'Arthur', 'Valentin']),
-  (date '2026-12-27', array['Steven', 'Giuliano', 'Arthur', 'Valentin'])
-) as j(d, qui)
-join public.staff s on s.first_name = any(j.qui) and s.role = 'setter' and s.actif
+  (date '2026-12-25', time '09:00', time '21:30', 'Steven'),
+  (date '2026-12-25', time '17:00', time '21:30', 'Valentin'),
+  (date '2026-12-26', time '09:00', time '21:30', 'Steven'),
+  (date '2026-12-26', time '09:00', time '21:30', 'Valentin'),
+  (date '2026-12-26', time '09:00', time '21:30', 'Arthur'),
+  (date '2026-12-26', time '09:00', time '21:30', 'Alexandre'),
+  (date '2026-12-26', time '09:00', time '12:00', 'Giuliano'),
+  (date '2026-12-27', time '09:00', time '21:30', 'Steven'),
+  (date '2026-12-27', time '09:00', time '21:30', 'Valentin'),
+  (date '2026-12-27', time '09:00', time '21:30', 'Arthur'),
+  (date '2026-12-27', time '09:00', time '21:30', 'Alexandre'),
+  (date '2026-12-27', time '09:00', time '12:00', 'Giuliano')
+) as j(d, de, a, qui)
+join public.staff s on s.first_name = j.qui and s.role = 'setter' and s.actif
 on conflict (campagne, setter_id, debut_at) do nothing;
