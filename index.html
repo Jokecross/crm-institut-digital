@@ -2083,7 +2083,7 @@ const LOSELESS_TAUX = 0.20;
    puis tous les nouveaux). Le stock plus ancien reste dans la liste pour
    les administrateurs et pour les sales de JOUR_VOIT_TOUT (Arthur B.).
    Pour tout rendre visible à nouveau : JOUR_VISIBLE_DEPUIS = ''. */
-const JOUR_VISIBLE_DEPUIS = '2026-12-24T14:16:30Z';
+const JOUR_VISIBLE_DEPUIS = '';   // règle levée le 26/12 : tous les sales revoient tout
 const JOUR_VOIT_TOUT = ['19886d3d-b575-4ff8-b444-a9d2b0550a63'];
 const filtreJourSales = () =>
   (!JOUR_VISIBLE_DEPUIS || me.role === 'admin' || JOUR_VOIT_TOUT.includes(me.user_id))
